@@ -132,10 +132,7 @@ def patch_struct(biomolecule: p2p.biomolecule.Biomolecule,
             continue
 
         ffname   = res.ffname
-        if isinstance(res, p2p.na.Nucleic):
-            if res.is5term:
-                _insert_terminal_patch(chain_id, first='5PHO', last='3TER')
-        else:
+        if isinstance(res, p2p.na.Amino):
             # Side chain states
             # Abnormal cases, need manual check
             label = f'{resname:<3s}{resnum:>4d}{chain_id:>2s}'
