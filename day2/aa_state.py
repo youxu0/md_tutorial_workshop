@@ -108,29 +108,8 @@ def _insert_patch(resname: str, pres: str, chain_id: str,
     if autogen:
         insert_lines += "auto angles dihedrals\n"
 
-    with open('../model/patch.str', 'a') as f:
+    with open('./patch.str', 'a') as f:
         f.write(insert_lines)
-
-def _insert_terminal_patch(chain_id: str, first: str=None, last: str=None) -> None:
-    """Insert terminal patch command in step0_pdb2crd.sh for neutral termini.
-
-    Args:
-        chain_id (str): chain ID.
-        first (str, optional): N-terminal patch name. Defaults to None.
-        last (str, optional): C-terminal patch name. Defaults to None.
-    """
-    indent = ' ' * 4
-    lines = [f'if [ $i == {ord(chain_id)-64} ]; then']
-    if first:
-        lines.append(f"{indent}first='{first}'")
-    if last:
-        lines.append(f"{indent}last='{last}'")
-    lines.append('fi')
-    text = '\\\n'.join(indent + line for line in lines)
-    subprocess.run(
-        ['sed', '-i', f'19a\\{text}', '../model/step0_pdb2crd.sh'],
-        check=True
-    )
 
 def patch_struct(biomolecule: p2p.biomolecule.Biomolecule,
                  pdb_name: str,
@@ -157,45 +136,6 @@ def patch_struct(biomolecule: p2p.biomolecule.Biomolecule,
             if res.is5term:
                 _insert_terminal_patch(chain_id, first='5PHO', last='3TER')
         else:
-            # Terminal states
-            if res.is_n_term:
-#                pka_data = pka_df[pka_df['group_label'].str.startswith('N+')]
-#                if not pka_data.empty:
-#                    pka = pka_data['pKa'].values[0]
-#                    if ph >= pka:
-#                        print(f"N-terminal {resname} {resnum} {chain_id} neutral!\n"
-#                                f"Patching in step 0...")
-#                        first = 'NGNE' if resname == 'GLY' else 'NNEU'
-#                        _insert_terminal_patch(chain_id, first=first)
-#                    else:
-                if resname == 'PRO':
-                    first = 'PROP'
-                elif resname == 'GLY':
-                    first = 'GLYP'
-                else:
-                    first = 'NTER'
-                firstn = 'NGNE' if resname == 'GLY' else 'NNEU'
-                print("Set N-termial as NH3+ by default!\n"
-                      "NOTE: if your N-termial is truncated and close to "
-                      f"protein body, change `{first}` as `{firstn}` under "
-                      f"`$i == {ord(chain_id)-64}` condition.")
-                _insert_terminal_patch(chain_id, first=first)
-
-            elif res.is_c_term:
-#                pka_data = pka_df[pka_df['group_label'].str.startswith('C-')]
-#                if not pka_data.empty:
-#                    pka = pka_data['pKa'].values[0]
-#                    if ph < pka:
-#                        print(f"C-terminal {resname} {resnum} {chain_id} neutral!\n"
-#                                f"Patching in step 0...")
-#                        _insert_terminal_patch(chain_id, last='CNEU')
-#                    else:
-                print("Set C-termial as COO- by default!\n"
-                      "NOTE: if your C-termial is truncated and close to "
-                      "protein body, change `CTER` as `CNEU` under "
-                      f"`$i == {ord(chain_id)-64}` condition.")
-                    _insert_terminal_patch(chain_id, last='CTER')
-
             # Side chain states
             # Abnormal cases, need manual check
             label = f'{resname:<3s}{resnum:>4d}{chain_id:>2s}'
