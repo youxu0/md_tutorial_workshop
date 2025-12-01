@@ -127,8 +127,9 @@ def patch_struct(biomolecule: p2p.biomolecule.Biomolecule,
         resname  = res.name
         resnum   = res.res_seq
         chain_id = res.chain_id
+        seg_id   = res.atoms[0].seg_id
         if not isinstance(res, (p2p.aa.Amino, p2p.na.Nucleic)):
-            print(f"Non-standard residue {resname} {resnum} {chain_id}, pls process it manually.")
+            print(f"Non-standard residue {resname} {resnum} {seg_id}, pls process it manually.")
             continue
 
         ffname   = res.ffname
@@ -144,35 +145,35 @@ def patch_struct(biomolecule: p2p.biomolecule.Biomolecule,
 
             if ffname in ['ARG', 'THR', 'SER'] and pka:
                 if ph > pka:
-                    print(f"{resname} {resnum} {chain_id} side chain deprotonated "
+                    print(f"{resname} {resnum} {seg_id} side chain deprotonated "
                         f"due to pKa={pka:.2f}!")
                     if resname == 'SER':
-                        _insert_patch('SER' 'SERD', chain_id, resnum, autogen=False)
+                        _insert_patch('SER' 'SERD', seg_id, resnum, autogen=False)
                     else:
                         print('But CHARMM lacks the force field.')
                         if resname == 'ARG':
                             print("Neutral arginines are very rare. Please double-check your setup!")
 
             elif ffname in ['CYM', 'LSN', 'TYM']:
-                print(f"{resname} {resnum} {chain_id} side chain deprotonated "
+                print(f"{resname} {resnum} {seg_id} side chain deprotonated "
                     f"due to pKa={pka:.2f}!")
                 if ffname == 'CYM':
                     _update_state(pdb_name, f"{resname} {chain_id}{resnum:>4}",
                                         f"CYM {chain_id}{resnum:>4}")
                 elif ffname == 'LYN':
-                    _insert_patch('LYS', 'LSN', chain_id, resnum)
+                    _insert_patch('LYS', 'LSN', seg_id, resnum)
                 else:  # TYM
                     print('But CHARMM lacks the force field.')
             elif ffname in ['ASH', 'GLH']:
-                print(f"{resname} {resnum} {chain_id} side chain protonated "
+                print(f"{resname} {resnum} {seg_id} side chain protonated "
                     f"due to pKa={pka:.2f}!")
                 if ffname == 'ASH':
-                    _insert_patch('ASP', 'ASPP', chain_id, resnum)
+                    _insert_patch('ASP', 'ASPP', seg_id, resnum)
                 elif ffname == 'GLH':
-                    _insert_patch('GLU', 'GLUP', chain_id, resnum)
+                    _insert_patch('GLU', 'GLUP', seg_id, resnum)
             elif resname == 'HIS' :
                 if ffname == 'HIP':
-                    print(f"{resname} {resnum} {chain_id} side chain double protonated "
+                    print(f"{resname} {resnum} {seg_id} side chain double protonated "
                         f"due to pKa={pka:.2f}!")
                 new_name = ffname.replace('I', 'S')
                 _update_state(pdb_name, f"{resname} {chain_id}{resnum:>4}",
