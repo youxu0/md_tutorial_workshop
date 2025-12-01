@@ -132,7 +132,7 @@ def patch_struct(biomolecule: p2p.biomolecule.Biomolecule,
             continue
 
         ffname   = res.ffname
-        if isinstance(res, p2p.na.Amino):
+        if isinstance(res, p2p.aa.Amino):
             # Side chain states
             # Abnormal cases, need manual check
             label = f'{resname:<3s}{resnum:>4d}{chain_id:>2s}'
