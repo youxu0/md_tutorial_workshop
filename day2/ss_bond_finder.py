@@ -216,18 +216,17 @@ def main():
 
         if disulfide_bonds:
             print(f"Potential disulfide bonds found in '{file_name}': ")
-            fout = open('potential_ss_bonds.txt', 'w')
-            fout.write("# CYS1_chainID  CYS1_resID CYS2_chainID  CYS2_resID  Distance(Å)  Dihedral(º)\n")
+            fout = open('patch.str', 'a')
             for bond in disulfide_bonds:
                 info = (bond[0].get_parent().id, bond[0].id[1],
                         bond[1].get_parent().id, bond[1].id[1],
                         bond[2], bond[3])
-                fout.write(f"{info[0]:8s}{info[1]:<8d}{info[2]:8s}"
-                           f"{info[3]:<8d}{info[4]:<8.2f}{info[5]:<8.2f}\n")
+                fout.write(f"patch disu {info[0]} {info[1]} {info[2]} {info[3]}\n")
                 print(f"* CYS {info[0]:3s} {info[1]:<6d} - CYS {info[2]:3s} {info[3]:<6d} "
                       f"| Distance: {info[4]:.2f} Å | Angle: {info[5]:.2f}º")
+            fout.write("auto angl dihe\n")
             fout.close()
-            print(f"\nResults saved in 'potential_ss_bonds.txt'.")
+            print(f"\nResults saved in 'patch.str'.")
 
             if ss_count is not None:
                 print(f"\nNote: {ss_count} disulfide bond(s) reported in RCSB.")
@@ -236,7 +235,7 @@ def main():
 
             print("IMPORTANT NOTE: Pls verify the results carefully by comparing with original PDB header info SSBOND!!!\n"
                   "The residue id in your PDB file may differ from RCSB if you have made some preprocessing about reindex.\n"
-                  "The criterion is loose, so if your PDB is an experimental structure, pls remove redundant bond(s) in potential_ss_bonds.txt based on SSBOND.\n")
+                  "The criterion is loose, so if your PDB is an experimental structure, pls remove redundant bond(s) in patch.str based on SSBOND.\n")
         else:
             print(f"Potential disulfide bonds NOT found in '{file_name}'.")
 
