@@ -202,6 +202,8 @@ def main():
     definition                 = p2p.io.get_definitions()
     pdblist, _                 = p2p.io.get_molecule(pdb_name)
     # pdblist                    = drop_water(pdblist)
+    for na in ['ADE', 'THY', 'URA', 'CYT', 'GUA']:
+        definition.map[na] = definition.map['D'+na[0]] if na == 'THY' else definition.map['R'+na[0]]
     biomolecule, definition, _ = setup_molecule(pdblist, definition, ligand)
     biomolecule.set_termini(neutraln=False, neutralc=False)
     biomolecule.update_bonds()
