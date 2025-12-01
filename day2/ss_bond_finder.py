@@ -218,8 +218,8 @@ def main():
             print(f"Potential disulfide bonds found in '{file_name}': ")
             fout = open('patch.str', 'a')
             for bond in disulfide_bonds:
-                info = (bond[0].get_parent().id, bond[0].id[1],
-                        bond[1].get_parent().id, bond[1].id[1],
+                info = (bond[0].segid, bond[0].id[1],
+                        bond[1].segid, bond[1].id[1],
                         bond[2], bond[3])
                 fout.write(f"patch disu {info[0]} {info[1]} {info[2]} {info[3]}\n")
                 print(f"* CYS {info[0]:3s} {info[1]:<6d} - CYS {info[2]:3s} {info[3]:<6d} "
