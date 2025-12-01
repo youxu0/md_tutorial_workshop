@@ -15,3 +15,10 @@
 
 ## CHARMM
 - https://wiki.wias.xyz/doku.php?id=charmm
+
+## Vscode
+- https://code.visualstudio.com/
+
+## MobaXterm 
+- https://mobaxterm.mobatek.net/download-home-edition.html
+- Download the portable edition would be fine.
