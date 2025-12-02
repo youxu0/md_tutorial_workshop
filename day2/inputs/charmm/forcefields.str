@@ -1,0 +1,28 @@
+* Input of optimized force field
+*
+
+set toppar /u/xuyou/toppar/
+read rtf card name @toppar/top_all36_prot.rtf
+read rtf card append name @toppar/top_all36_na.rtf
+read rtf card append name @toppar/top_all36_carb.rtf
+read rtf card append name @TOPPAR/top_all36_lipid.rtf
+read rtf card append name @toppar/top_all36_cgenff.rtf
+
+read para card flex name @toppar/par_all36m_prot.prm
+read para card flex append name @toppar/par_all36_na.prm
+read para card flex append name @toppar/par_all36_carb.prm
+read para card flex append name @TOPPAR/par_all36_lipid.prm
+read para card flex append name @toppar/par_all36_cgenff.prm
+!stream @toppar/toppar_all36_na_rna_modified.str
+
+!stream /u/lab/param/toppar_c36_jul17/stream/prot/toppar_all36_prot_retinol.str
+!stream /u/lab/param/toppar_c36_jul17/stream/prot/toppar_all36_prot_modify_res.str
+
+!stream /applic/charmm/toppar36/toppar_water_ions.str   ! With NBFIX
+stream @toppar/toppar_water_ions.str                  ! Without NBFIX
+
+stream @toppar/toppar_dum_noble_gases.str
+
+bomlev 0
+
+return
