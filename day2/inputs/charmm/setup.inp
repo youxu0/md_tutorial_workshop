@@ -5,7 +5,7 @@
 ioformat extended
 
 ! read the force field files here
-stream forcefields.inp
+stream forcefields.str
 !stream toppar_ligands.str
 
 set solv cubi
@@ -22,20 +22,20 @@ if todo eq build then
   open unit 21 read form name @wkdir/mdstarting/@name.pdb
   set form pdb ! card or pdb
   
-!  !!!! Protein
-!  set segm pro
-!  set head nter
-!  set tail cter
+  !!!! Protein
+  set segm pro
+  set head nter
+  set tail cter
 
 !  !!!! DNA
 !  set segm dna
 !  set head 5ter
 !  set tail 3ter
 
-  !!!! RNA
-  set segm rna
-  set head 5ter
-  set tail 3ter
+!  !!!! RNA
+!  set segm rna
+!  set head 5ter
+!  set tail 3ter
 
   !!!! Ligand, ions, water  !!!!!!
   !! set segid xwat
@@ -68,14 +68,14 @@ if todo eq build then
 
    !!!!!! <-----User defined restrain-minization strategy ----->!!!!!!!!!!!!!
 !  !!! special constraints before relaxing, usually for patching missing loop
-!  stream hard_cons-mini.str
+!  stream @wkdir/hard_cons-mini.str
 !  mini sd nstep 200 nprint 50
 !  mini abnr nstep 800 nprint 100
 !  cons harm force 0. sele all end
 
 !  !!! special restraints during free minimization, usually for distance match
 !  cons harm force 30. sele probb .or. nucbb end
-!  stream soft_restraints.str
+!  stream @wkdir/soft_restraints.str
 !  mini sd nstep 200 nprint 50
 !  mini abnr nstep 800 nprint 100
    !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!

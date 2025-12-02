@@ -18,7 +18,7 @@ setup(){
 }
 
 
-pdb='1rna'
+pdb='4zqk'
 todo=setup
 solv=cubi 
 
