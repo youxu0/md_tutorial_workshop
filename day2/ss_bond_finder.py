@@ -7,10 +7,10 @@
 ################################################################################
 
 import sys
-import math
 import requests
-from pathlib import Path
-from Bio.PDB import PDBParser, Structure, Residue, vectors
+import numpy as np
+from pdb2pqr.main import setup_molecule, is_repairable
+from pdb2pqr.utilities import dihedral
 
 
 def get_ss_count_from_rcsb(pdb_id: str) -> int:
@@ -34,7 +34,8 @@ def get_ss_count_from_rcsb(pdb_id: str) -> int:
     data = r.json()
     return data['rcsb_entry_info']['disulfide_bond_count']
 
-def read_pdb_file(file_name: str) -> Structure:
+
+def read_pdb_file(file_name: str) -> p2p.biomolecule.Biomolecule:
     """
     Returns the structure contained in a PDB file.
 
@@ -42,49 +43,35 @@ def read_pdb_file(file_name: str) -> Structure:
         file_name (str): PDB file name.
 
     Returns:
-        Structure: Protein structure.
+        biomolecule: system structure.
     """
 
-    parser = PDBParser(QUIET=True)
+    definition                 = p2p.io.get_definitions()
 
     try:
-        structure = parser.get_structure("protein", file_name)
+        pdblist, _             = p2p.io.get_molecule(file_name)
     except FileNotFoundError:
         raise FileNotFoundError(f"File '{file_name}' not found.")
     except Exception as e:
         sys.exit(f"FileFormatError: Error parsing PDB file: {e}")
 
-    return structure
+    for na in ['ADE', 'THY', 'URA', 'CYT', 'GUA']:
+        definition.map[na] = definition.map['D'+na[0]] if na == 'THY' else definition.map['R'+na[0]]
+    biomolecule, definition, _ = setup_molecule(pdblist, definition, None)
+    biomolecule.set_termini(neutraln=False, neutralc=False)
+    biomolecule.update_bonds()
+
+    hydrogen_handler = p2p.hydrogens.create_handler()
+    debumper         = p2p.debump.Debump(biomolecule)
+    if is_repairable(biomolecule, False):
+        biomolecule.repair_heavy()
+    debumper.debump_biomolecule()
+    biomolecule.remove_hydrogens()
+
+    return biomolecule
 
 
-# def discard_residue(res: Residue, model_type: str) -> bool:
-#     """
-#     Determines if a residue should be discarded based on B-factor and pLDDT,
-#     depending on model type (experimental or AlphaFold model).
-
-#     Args:
-#         res (Residue): Residue to check.
-#         model_type (str): Type of model ('alphafold' or 'experimental')
-
-#     Returns:
-#         bool: True if residue should be discarded, False otherwise.
-#     """
-
-#     if not model_type:
-#         return False
-
-#     threshold = 50 if model_type == "alphafold" else 30
-
-#     for atom in res:
-
-#         if (   (model_type == "alphafold"    and atom.get_bfactor() < threshold) 
-#             or (model_type == "experimental" and atom.get_bfactor() > threshold)):
-#             return True
-
-#     return False
-
-
-def get_cysteines(structure: Structure) -> list:
+def get_cysteines(biomolecule: p2p.biomolecule.Biomolecule) -> list:
     """
     Extracts CYS residues from the main structure.
 
@@ -95,68 +82,50 @@ def get_cysteines(structure: Structure) -> list:
         list: List of CYS residues in the protein structure.
     """
 
-    structure_name = structure.header.get("name")
-
-    if structure_name:
-        if "alphafold" in structure_name.strip().lower():
-            model_type = "alphafold"
-        else:
-            model_type = "experimental"
-    else:
-        model_type = ""
-
     cysteines = []
-
-    for model in structure:
-        for segment in model:
-            for res in segment:
-                if (    res.get_resname() == "CYS" ):
-                    # and not discard_residue(res, model_type)):
-                    cysteines.append(res)
+    for residue in biomolecule.residues:
+        if isinstance(residue, p2p.aa.CYS):
+            cysteines.append(residue)
 
     return cysteines
 
 
-def calculate_cysteines_distance(cys1: Residue, cys2: Residue) -> float:
+def calculate_cysteines_distance(cys1: p2p.aa.CYS, cys2: p2p.aa.CYS) -> float:
     """
     Calculates the Euclidean distance  (angstrom) between two CYS sulfur atoms.
 
     Args:
-        res1 (Residue): First CYS residue.
-        res2 (Residue): Second CYS residue.
+        res1 (p2p.aa.CYS): First CYS residue.
+        res2 (p2p.aa.CYS): Second CYS residue.
 
     Returns:
         float: Distance between CYS sulfur atoms.
     """
 
-    return cys1["SG"] - cys2["SG"]
+    coord1 = np.asarray(cys1.get_atom("SG").coords)
+    coord2 = np.asarray(cys2.get_atom("SG").coords)
+
+    return np.linalg.norm(coord1 - coord2)
 
 
-def calculate_dihedral_angle(cys1: Residue, cys2: Residue) -> float:
+def calculate_dihedral_angle(cys1: p2p.aa.CYS, cys2: p2p.aa.CYS) -> float:
     """
     Calculates the dihedral angle (degrees) between two CYS residues.
 
     Args:
-        cys1 (Residue): First CYS residue.
-        cys2 (Residue): Second CYS residue.
+        cys1 (p2p.aa.CYS): First CYS residue.
+        cys2 (p2p.aa.CYS): Second CYS residue.
 
     Returns:
         float: Dihedral angle between CYS residues.
     """
 
-    atom1 = cys1["CB"]
-    atom2 = cys1["SG"]
-    atom3 = cys2["SG"]
-    atom4 = cys2["CB"]
+    coord1 = np.asarray(cys1.get_atom("CB").coords)
+    coord2 = np.asarray(cys1.get_atom("SG").coords)
+    coord3 = np.asarray(cys2.get_atom("SG").coords)
+    coord4 = np.asarray(cys2.get_atom("CB").coords)
 
-    angle_radians = vectors.calc_dihedral(
-        atom1.get_vector(), atom2.get_vector(),
-        atom3.get_vector(), atom4.get_vector()
-        )
-
-    angle_degrees = math.degrees(angle_radians)
-
-    return abs(angle_degrees)
+    return dihedral(coord1, coord2, coord3, coord4)
 
 
 def find_disulfide_bonds(cysteines: list) -> list[tuple]:
@@ -214,15 +183,14 @@ def run(file_name: str):
     else:
         structure       = read_pdb_file(file_name)
         cysteines       = get_cysteines(structure)
-        print('cysteines', cysteines)
         disulfide_bonds = find_disulfide_bonds(cysteines)
 
         with open(f'patch_{pdb_id}.str', 'w') as fout:
             if disulfide_bonds:
             # print(f"Potential disulfide bonds found in '{file_name}': ")
                 for bond in disulfide_bonds:
-                    info = (bond[0].segid, bond[0].id[1],
-                            bond[1].segid, bond[1].id[1],
+                    info = (bond[0].atoms[0].seg_id, bond[0].res_seq,
+                            bond[1].atoms[0].seg_id, bond[1].res_seq,
                             bond[2], bond[3])
                     fout.write(f"patch disu {info[0]} {info[1]} {info[2]} {info[3]}\n")
                     print(f"* CYS {info[0]:3s} {info[1]:<6d} - CYS {info[2]:3s} {info[3]:<6d} "
