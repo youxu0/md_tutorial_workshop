@@ -22,7 +22,7 @@ mamba --version # test mamba
   ```
 - later in this MD workshop, you can install the relevent MD library such as MDanalysis, propka, matplotlib in this environment.
 
-### MDAnalysis Pdb2pqr Propka Openbabel Biopython
+### MDAnalysis Pdb2pqr Propka Openbabel
 - ``MDAnalysis`` is a widely used Python library for analyzing trajectories from molecular dynamics (MD) simulations and handling various biomolecular structure formats.
 - ``pdb2pqr`` automates many of the common tasks of preparing structures for continuum solvation calculations as well as many other types of biomolecular structure modeling, analysis, and simulation. 
 - ``PROPKA 3`` predicts the pKa values of ionizable groups in proteins and protein-ligand complexes based on the 3D structure.
