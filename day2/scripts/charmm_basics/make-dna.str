@@ -1,0 +1,41 @@
+* apply patches to make all residues deoxyriboses
+* USE: stream make-dna.str first last, where first and last are the 
+* first and last residue *numbers* to be modified
+* Assumes standard purines (ADE, GUA) or pyrimidines (CYT,URA, THY)
+* Other residue names are ignored
+*
+
+set iiii  @IN1
+label loop
+define iiii2 sele ires @iiii end
+! Purines
+if ?SELRESN .eq. ADE then
+  patch deo2 ?SELSEGI ?SELRESI
+  goto cycle
+endif
+if ?SELRESN .eq. GUA then 
+  patch deo2 ?SELSEGI ?SELRESI
+  goto cycle
+endif
+
+! now test for pyrimidines
+if ?SELRESN .eq. CYT then 
+  patch deo1 ?SELSEGI ?SELRESI
+  goto cycle
+endif
+if ?SELRESN .eq. URA then 
+  patch deo1 ?SELSEGI ?SELRESI
+  goto cycle
+endif
+if ?SELRESN .eq. THY then 
+  patch deo1 ?SELSEGI ?SELRESI
+  goto cycle
+endif
+
+echo Residue ?SELSEGI ?SELRESI ?SELRESN is no standard nucleotid
+
+label cycle
+incr iiii by 1 
+if iiii .le.  @IN2 goto loop
+
+return

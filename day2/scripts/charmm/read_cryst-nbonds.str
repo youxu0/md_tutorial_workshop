@@ -1,0 +1,26 @@
+* build the periodic boundary conditions from existed image transformation
+* setup the nonbonded methods and parameters
+*
+
+open unit 10 read card name @wkdir/crystal_image.str
+crystal define @solv @xsiz @ysiz @zsiz @abg @abg @abg
+crystal read card unit 10
+image byres sele .not. solute end
+image byseg sele solute end
+close unit 10
+
+set vdw vswitch
+set cutnb 16.0
+set ctofnb 12.0
+set ctonnb 10.0
+stream @wkdir/checkfft.str
+
+shake fast bonh para
+
+prnlev 3
+energy ewald pme kappa 0.34 order 6 fftx @fftx ffty @ffty fftz @fftz -
+       @vdw cutnb @cutnb ctofnb @ctofnb ctonnb @ctonnb
+prnlev 5  
+
+
+return

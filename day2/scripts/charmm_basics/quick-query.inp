@@ -1,0 +1,11 @@
+*FILENAME: quick-query.inp
+*PURPOSE: give summary information about trjectory file
+*AUTHOR:  Lennart Nilsson, Karolinska Institutet, October 2003
+*
+!USAGE:
+! charmm < quick-query.inp FILE=trajectory-file-name
+!
+! NB! this is a rare occasion of not needing rtf,param or psf
+open unit 11 read unform name @FILE
+traj query unit 11
+prnlev -5

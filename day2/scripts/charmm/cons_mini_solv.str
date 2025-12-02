@@ -1,0 +1,13 @@
+* minimization under gradually released restraints in solution
+*
+
+cons harm force 5.0 sele probb .or. nucbb end
+
+minimize sd   nstep 200  nprint 50
+minimize abnr nstep 1000 nprint 100
+cons harm force 0.0 sele all end
+
+minimize sd   nstep 100 nprint 50
+minimize abnr nstep 800 nprint 100
+
+return

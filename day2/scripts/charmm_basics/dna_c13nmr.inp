@@ -1,0 +1,64 @@
+* C13 NMR relaxation analysis of C1', C3', C6 and C8 in  DNA from oriented trajectory
+*
+! id=simulation id
+!  M=first ns to use (0 if 
+!  N=last ns to use (0 if all should be used)
+!!! ASSUMES timestep is 2fs!!!!!
+stream @id.str
+if @?N .eq. 0 set N 0
+if @?M .eq. 0 set M 0
+if N .eq. 0 set N @MXTIME
+if M .lt. @MNTIME set M @MNTIME
+
+SET SKIP 2500
+! convert from ns to integration steps
+set 1 500000
+set 2 500000
+mult 1 by @M
+mult 2 by @N
+incr 1 by 100
+
+
+
+! dsigma, rtumbl from NAR 36:4211
+! CSA contribution should be small for C13? Yes.
+! Overall tumbling is probably not symmetric; not an issue?
+! TIP3P is twice as fast as real water; should rtumb be 2.5? Makes no diff
+
+open unit 21 write form name c1_@id_@M_@n.dat
+NMR 
+reset
+rtimes sele  atom * * C1'  end sele atom * * H1' end rtumb 5000.0 hfield 14.088
+dyna  firstu @firstu nunit @nf begin @1 stop @2 skip @SKIP -
+      tmax 10000.0 cut 2.0 C(t) ilist 21 dsigma 45.0  c(t)
+end
+stop
+open unit 21 write form name c3_@id_@M_@n.dat
+NMR 
+reset
+rtimes sele  atom * * C3'  end sele atom * * H3' end rtumb 5.0 hfield 14.088
+dyna  firstu @firstu nunit @nf begin @1 stop @2 skip @SKIP -
+      tmax 10000.0 cut 2.0 C(t) ilist 21 dsigma 45.0 c(t)
+end
+
+open unit 21 write form name c6_@id_@M_@n.dat
+NMR 
+reset
+rtimes sele atom * * C6 .and. (resn thy .or. resn cyt) end -
+       sele atom * * H6 end rtumb 5.0 hfield 14.088
+dyna  firstu @firstu nunit @nf begin @1 stop @2 skip @SKIP -
+      tmax 10000.0 cut 2.0 C(t) ilist 21 dsigma 179.0  5.0 c(t)
+end
+
+open unit 21 write form name c8_@id_@M_@n.dat
+NMR 
+reset
+rtimes sele  atom * * C8  end sele atom * * H8 end rtumb 5.0 hfield 14.088
+
+dyna  firstu @firstu nunit @nf begin @1 stop @2 skip @SKIP -
+      tmax 10000.0 cut 2.0 C(t) ilist 21 dsigma 134.0  c(t)
+
+end
+
+
+

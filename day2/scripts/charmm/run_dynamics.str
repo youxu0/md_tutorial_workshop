@@ -1,0 +1,30 @@
+* run dynamics simulation in regular routine
+*
+
+if step eq chm0 then
+
+  dyna leap start nstep 10 timestep 0.001 bycbim -
+       firstt @temp finalt @temp -
+       nprint 10 nsavc 5000 echeck -1 -
+       iunrea -1 iunwri 31 iuncrd -1 kunit -1 -
+       iasors 1 iasvel 1 iscvel 0 ichecw 1 -
+       imgfrq -1 iprfrq 1000 ntrfrq 1000 ieqfrq 500 inbfrq -1 ihbfrq 0
+
+endif
+
+if step eq chm_omm then
+  calc nprint = int( @nstep / 100 )
+  calc iprfrq = int( @nprint * 2 )
+  calc nsavc  = int( @nstep / 10 )
+
+  dyna @cpt restart nstep @nstep timestep @timestep -
+       @tconst -
+       @pconst -
+       @ommspec -
+       ichecw  0 ieqfrq  0 iprfrq @iprfrq ntrfrq @nprint -
+       inbfrq -1 imgfrq -1 echeck -1 ihbfrq 0 ilbfrq 0 -
+       iunrea 30 iunwri 31 iuncrd 32 nprint @nprint nsavc @nsavc
+
+endif
+
+return

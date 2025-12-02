@@ -1,0 +1,48 @@
+* setup of RHDO
+*
+read rtf card name ...
+read para card name ...
+read psf card name ... ! Your protein (solute) psf, possibly with xtal waters
+read coor card name ...! and coordinates for same
+
+! First part is to solvate the RHDO
+!RADIUS = radius of sphere with equivalent volume as the rhombic dodecahedron
+!A = RHDO dimension: the distance from the center of the box to the center of each of its
+! 12 primary neighbors (one for each face of the RHDO)
+! for same volume as RHDO w/ side A the sphere should have radius 0.553*A
+! we make the the sphere somewhat larger, so that we are sure the RHDO fits
+! inside the sphere that is used to fill the RHDO with water
+set A ....
+calc radius =  @a * 0.65
+! You need something like this in your unix shell:
+!  export CHM_STREAM=/applic/charmm/scripts
+stream /home/xuyou/projects/scripts/charmm/solvent-sphere.str  ! NOTE: Script uses WATn segids
+
+! RHDO
+crystal define rhdo @a @a @a 60.0 90.0 60.0
+crystal build cutoff 14.0 noper 0
+image byres sele segid wat end
+coor copy comp
+update cutim 14.0
+! find and delete atoms that have changed position,
+! they are the ones that are  outside the primary box
+coor diff comp
+coor dist comp weig
+delete atom sele .byres. prop wcomp .gt. 0.0 end
+! add counter ions etc
+
+! Done with the initial setup
+write psf card name ..
+* mypsf
+*
+write coor card name ...
+* coordinates from initial setup
+*
+! Now redo crystal definitions with the correct primary atoms present
+crystal free
+! The following is all that is needed (with same A as initially) for
+! subsequent runs
+crystal define rhdo @a @a @a 60.0 90.0 60.0
+crystal build cutoff 14.0
+image byres select resname TIP3 .or. resname CLA end
+image bysegment sele segi ...  end

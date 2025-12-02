@@ -1,0 +1,35 @@
+* initial minimization under gradually released restraints in vacuum
+*
+
+if main eq fep then
+  cons harm force 1000. sele .not. ((mutants .and. (prosc .or. nucbs)) .or. hydr) end
+  cons harm force 10. sele mutants .and. (prosc .or. nucbs) end
+  mini sd nstep 200
+  mini abnr nstep 200
+  cons harm force 0. sele all end
+  cons harm force 5. sele (prosc .or. nucbs) end
+  cons harm force 20. sele probb .or. nucbb end
+  mini sd nstep 100 nprint 20
+  mini abnr nstep 200 nprint 50
+  cons harm force 0. sele all end
+  cons harm force 5. sele probb .or. nucbb end
+  mini sd nstep 200 nprint 20
+  mini abnr nstep 400 nprint 50
+endif
+  cons harm force 1000. sele .not. hydr end
+  mini sd nstep 100
+  mini abnr nstep 100
+  cons harm force 0. sele all end
+  cons harm force 10. sele probb .or. nucbb end
+  cons harm force 5. sele .not. (probb .or. nucbb .or. segi sol .or. segi ion .or. hydr) end
+  mini sd nstep 100 nprint 20
+  mini abnr nstep 200 nprint 50
+  cons harm force 0. sele all end
+  if wat eq xwat cons harm force 2. sele segi xwat end
+  mini sd nstep 200 nprint 50
+  mini abnr nstep 500 nprint 100
+  cons harm force 0. sele all end
+endif
+
+
+return

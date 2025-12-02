@@ -1,0 +1,169 @@
+A
+* Implementation of the random expulsion MD (REMD; aka Random Acceleration MD, RAMD)
+* method of Rebecca Wade et al as used in Carlsson et al.
+* The script can be run with a system defined and with psf, crd 
+* and an initial restart-file from a previous standard equilibration MD run
+* Values within brackets have been used in Retinoic Acid Receptor setup, and
+* these parameters should be optimized four your system. 
+* Adding a vmax parameter to allow the force to be turned off when ligand
+* already moves fast is straightforward, but not present in this script.
+*
+! References:
+! Carlsson, P., S. Burendahl, and L. Nilsson (2006). Exploring the Unbinding of Retinoic 
+! Acid from the Retinoic Acid Receptor Using Random Expulsion Molecular Dynamics.
+! Biophys. J., 91, Nov. 2006, in press. (doi: 10.1529/biophysj.106.082917)
+! Ludemann, S.K, V. Lounnas, and R. Wade (2000). J. Mol. Biol. 303, 797-811.
+
+! *** system related parameters
+set slump **            !seed for random number generator used to set force direction
+set lig **segid-name**  !the segid to apply the REMD force on
+set atom **atom-name**  !the atom to apply the REMD force on
+set name **filename**   !used for eg. psf- and cor-file handles
+set 5 0                 !opens initial res-file, not produced in this script	 
+set rbuf **radius**     !where to start Langevin MD (as used in this example)
+set expu **distance**   !distance that defines an expulsion
+                        ! very system specific criterion; you may need something else
+
+! *** method related parameters, may need optimization
+set N 20          !Number of steps in each MD chunk [10-30]
+set k 2000        !pN,  1 kJ/nm mol = 1e24 pN /mol = 1.67 pN / atom [2000] 
+set vmin 0.001     !rmin/MD step [0.001]
+calc rmin @N * @vmin    !Minimum distance which the ligand is required to move
+                        ! during N steps
+set Nmax 200000  	!REMD will be aborted after Nmax steps [200000]
+
+
+!-------Setup system--------
+
+read rtf   card name top_all22_prot.inp
+read param card name par_all22_prot.inp
+
+read psf card name @name.psf
+read coor card name @name.crd
+
+! Additional setup (constraints, boundary conditions) as needed
+
+
+!------Start REMD--------------
+
+! Misc controlling parameters
+set i 1
+set 4 restrt
+set Ntot 0  		! Counter for total number of MD steps performed
+set Npdb 0  		! Counter to control pdb output
+set reswri 0 		! Flag for restart files
+set resrea 1 		! Flag for restart files
+
+! Initialize the random number generator 
+rand unif iseed @slump
+
+! Save initial crds for lig
+!  Used to determine when the ligand finally has left the protein
+coor stat sele segid @lig end
+set rix ?XAVE
+set riy ?YAVE
+set riz ?ZAVE
+
+set maxdr 0
+set newdr 0
+
+label NewDir
+incr newdr 1
+
+! Determine a random direction vector
+calc rx ?rand - 0.5
+calc ry ?rand - 0.5
+calc rz ?rand - 0.5
+! Normalize its length (not strictly needed for the pull command)
+calc l sqrt( @rx * @rx  +  @ry * @ry  +  @rz * @rz )
+calc rx @rx / @l
+calc ry @ry / @l
+calc rz @rz / @l
+
+label MoreDyna
+
+! I/O handling
+if @i .eq. 1 open unit 11 read  form   name @name_@5.res
+if @i .gt. 1 open unit 11 read  form   name @name_@resrea.res
+open unit 12 write form   name @name_@reswri.res
+open unit 13 write unform name @name_@i.cor
+
+! Save pre-pulling crds for lig
+!  Used to determine ligand movement in last MD chunk
+coor stat sele segid @lig end
+set r0x ?XAVE
+set r0y ?YAVE
+set r0z ?ZAVE
+
+pull force @k xdir @rx ydir @ry zdir @rz sele atom @lig @atom  end
+dynamc @4 nstep @N timestep 0.001 iseed 99 -
+  elec fshift atom cdie eps 1.0  -
+  vdw vshift vdis cutnb 14.0 ctofnb 12.0 -
+  ihbfrq -1 inbfrq -1 iprfrq 100 nprint 100 ieqfrq 0 -
+  nsavc 10 echeck 200 -
+  iunread 11 iunwrite 12 iuncrd 13 - ! kunit 14
+  ilbfrq 10 tbath 300.0 rbuf @rbuf   ! for SDB MD only
+
+pull off  ! Just to make sure no old forces are left next time 'pull' is issued
+incr Ntot by @N  	! Keep track of total simulation time
+incr i by 1  		! Count the number of 'MD chunks'
+
+
+! Just some coordinate output for visual examination of the process
+! write pdb in interval
+calc pdbinterval @Ntot - @Npdb
+if @pdbinterval .lt. 20 goto SkipPdbOutput
+  open write card unit 37 name @name_@i.pdb
+  WRITe COORdinate PDB unit 37
+  close unit 37
+  set Npdb @Ntot
+label SkipPdbOutput
+
+! Swap flags for restart files
+set tmp @resrea
+set resrea @reswri
+set reswri @tmp
+
+! How far has the ligand moved during the last N steps?
+coor stat sele atom @lig @atom end
+calc slaskx (@r0x - ?XAVE )*(@r0x - ?XAVE )
+calc slasky (@r0y - ?YAVE )*(@r0y - ?YAVE )
+calc slaskz (@r0z - ?ZAVE )*(@r0z - ?ZAVE )
+calc dr sqrt( @slaskx + @slasky + @slaskz )
+
+! How far has the ligand moved from initial position?
+! Here used in success criterion
+calc slaskx (@rix - ?XAVE )*(@rix - ?XAVE )
+calc slasky (@riy - ?YAVE )*(@riy - ?YAVE )
+calc slaskz (@riz - ?ZAVE )*(@riz - ?ZAVE )
+calc dri sqrt( @slaskx + @slasky + @slaskz )
+
+if @dr .gt. @maxdr set maxdr @dr
+
+!Check the result from this MD Chunk  
+if @Ntot .ge. @Nmax goto Finish
+if @dri .gt. @expu goto Expulsion
+if @dr .lt. @rmin goto NewDir
+goto MoreDyna
+
+!-----END REMD--------
+
+label Expulsion
+
+write title name @name.txt
+*remd @name @slump : Maxvelo @maxdr and change of direction @newdr times 
+*Expulsion at @Ntot
+*
+
+stop
+
+label Finish
+
+write title name @name.txt
+*remd @name @slump : Maxvelo @maxdr and change of direction @newdr times 
+*Nmax no expulsion
+*
+
+stop
+
+

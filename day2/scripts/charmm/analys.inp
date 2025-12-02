@@ -1,0 +1,76 @@
+* manipulate the dcd trajecties, including removing water, extracting pdb/crd, coor rmsd etc.
+* usage: runchm dcd2pdb pEPTIDE= iNITIAL= fINAL= 
+*               todo={recen, gettraj, getave, getcrd[s=], extcrd}
+*
+ioformat extended
+
+stream /home/xuyou/toppar/forcefields.inp
+stream toppar_xligs.str
+stream toppar_ligands.str
+
+set psfname @name_@solv
+stream @wkdir/box_@name.str
+calc n = @f - @i + 1
+set traj @wkdir/traj
+set stat @wkdir/stat
+
+if todo eq rmsd then
+  read psf card name @wkdir/@name.psf
+  read coor card name @wkdir/@name.crd
+  stream $CHM_INP/define_domain.str
+  open unit 211 read unform name @traj/@name.dcd
+else
+  read psf card name @wkdir/@psfname.psf
+  read coor card name @wkdir/@psfname.crd
+  stream $CHM_INP/define_domain.str
+  stream $CHM_INP/read_cryst-nbonds.str
+!  open unit 211 read unform name @traj/@psfname.dcd
+endif
+
+!coor axis sele segi proa .and. resi 186:270 end sele segi proa .and. resi 6:81 end
+!echo ?xaxi ?yaxi ?zaxi ?xcen ?ycen ?zcen
+
+
+coor copy comp
+
+if todo eq angle then
+  set u 30
+  label loaddcd
+    open unit @u read file name @traj/@psfname_@i.dcd
+    incr i
+    incr u
+    if i le @f goto loaddcd
+  calc nfile = 1000 * @n
+
+  correl maxtime 500000  maxseries 100
+!    enter vect1 vect xyz sele segi proa .and. (resi 186:270 .or. resi 6:81) end
+    enter vect1 vect xyz sele segi proa .and. bynu 479 .or. bynu 3793 end
+
+    traj firstu 30 nunit @n nocheck
+!    traj firstu 211 nunit 1 nocheck
+    mantime vect1 normal
+    mantime vect1 acos
+!    mantime vect1 hist 0 180 180
+
+    open unit 20 write form name @stat/angle_axis.dat
+    write vect1 dumb time unit 20
+
+    stop
+  end
+
+else
+
+
+if todo eq rmsd then
+  open unit 211 read unform name @traj/@name.dcd
+    correl maxtime 5000000 maxseries 100
+      enter v1 rms
+      traj firstu 211 nunit 1 sele segi proa .and. .not. hydr end orient sele probb end
+      open unit 11 write form name @stat/rmsd_proa.dat
+      enter v2 rms
+      traj firstu 211 nunit 1 sele segi liga .and. .not. hydr end orient sele probb end
+      open unit 12 write form name @stat/rmsd_liga.dat
+      write v1 dumb time unit 11
+      write v2 dumb time unit 12
+    end
+endif

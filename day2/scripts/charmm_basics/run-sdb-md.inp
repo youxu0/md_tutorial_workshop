@@ -1,0 +1,157 @@
+*FILENAME: run-sdb-md.inp
+*PURPOSE:  setup and run SDB MD simulation in a sphere of water
+*AUTHOR:  Lennart Nilsson, Karolinska Institutet (October 8, 2003)
+*
+! Standalone CHARMM input script. SDB MD of DNA and counterions in sphere of water.
+!Reference for SDB:
+! Brooks III, C.L. and Karplus, M. (1983). Deformable stochastic boundaries in 
+! molecular dynamics. J Chem Phys 79, 6312-6325.
+!
+! Simple setup with the solute completely contained in the water sphere.
+! One atom near the origin is harmonically restrained to keep the DNA from wandering
+! to close to the boundary
+! This file is used both for the initial setup and for the production simulation,
+! based on command line argument N (=0, setup; >0, continued simulation)
+! Solvate the DNA, add counterions, run simulation.
+! Uses unix environment variable CHM_HOME to find root of charmm installation
+! and CHM_STREAM to find these scripts
+! Uses stream files solvent-sphere.str and add-ions.str
+! Reads psf, coordinates, and sbound potential from existing files
+!ARGUMENT: N= run number;   N=0 setup and initial MD; N>0, continue with piece N
+! 50 ps initial heating followed by 100ps pieces 
+! charmm < run-sdb-md.inp > run-sdb-md.inp N=0  (or 1,2,....)
+! Saves coordinate trajectory, restartfile and snapshot at end of traj. piece
+
+! get nucleotide definitions and parameters
+read rtf  card name $CHM_HOME/toppar/top_all27_na.rtf
+read para card name $CHM_HOME/toppar/par_all27_na.prm
+
+! name of the system, used in filenames
+set FILE atcg
+if @N .gt. 0 goto get_psf
+!!!!!!!!!!!!!!!! COORDINATE SETUP
+! Setup the system, with water and ions.
+! First get psf and starting solute coordinates (from gen-dna.inp)
+read psf card name atcg.psf
+read coor card name atcg1.crd
+! put molecule at origin of coordinate system
+coor orie sele segid a .or. segid b end
+! use 25A radius sphere of TIP3 water, segid will be WAT
+set radius 25
+define SOLUTE sele segid a .or. segid b end
+stream /home/xuyou/projects/scripts/charmm/solvent-sphere.str
+! place counterions, we need 6 Na (residue name sod), segid will be ION
+! just pick 6 waters at random 
+define WATREPL sele segid wat .and. -
+(resi 10 .or. resi 20 .or. resi 30 .or. resi 110 .or. resi 120 .or. resi 130 ) end
+set ion sod
+stream /home/xuyou/projects/scripts/charmm/add-ions.str
+! save psf and these initial coordinates
+write psf card name @FILE-solv.psf
+* DNA duplex ATCG in TIP3 sphere, with 6 Na ions
+*
+write coor card name @FILE-solv.crd
+* DNA duplex ATCG in TIP3 sphere, with 6 Na ions
+*
+
+!!!!!!!!!!!!!!!! MINIMIZATION 
+! apply SDB potential and minimize solvent with harmonic restraint on DNA
+open unit 1 read form name $CHM_HOME/support/bpot/wat25.pot
+sbound read unit 1
+! you may want to include ions in here just to keep them from flying away
+sbound set xref 0.0 yref 0.0 zref 0.0 assign 1 -
+       sele  .not. hydrogen .and. segid WAT .or. segid ION end
+! friction coefficient for Langevin dynamics 
+scalar fbeta set 50.0 sele .not. hydrogen .and. segid WAT  end
+cons harm force 20.0 sele SOLUTE end
+! use SHAKE on all covalent bonds to hydrogens
+! keep water molecules rigid, and allow 2fs timestep
+shake bonh para ! take reference bond lengths from parameter file
+minimize sd   nstep 100 fshift cutnb 14.0 ctofnb 12.0
+minimize abnr nstep 100 ! above nonbond options are remembered in one job
+! save minimized coordinates (it is a good idea to visually inspect the system!!!)
+write coor card name @FILE-solv-min.crd
+* Minimized DNA duplex ATCG in TIP3 sphere, with 6 Na ions
+*
+!!!!!!!!!!!!!!!! INITIAL DYNAMICS
+! initial 50 ps heating MD run, no langevin dynamics with the heating
+open unit 12 write   form name @FILE-0.res
+open unit 21 write unform name @FILE-0.cor
+open unit 22 write   form name @FILE-0.mon
+! turn off harmonic restraints
+cons harm force 0.0 sele SOLUTE end
+! restrain one atom near origin; this restraint is not saved in the PSF
+print coor sele atom A 3 N1 end 
+cons harm force 10.0 sele atom A 3 N1 end
+! heat from 48 to 298K in 10K increments every 1ps, then run with a +/- 5K window
+! check on the temperature every 2ps
+dynamics start time 0.002 nstep 25000 -
+   firstt 48.0 finalt 298.0 teminc 10.0 ihtfrq 500 -
+   ieqfrq 2000 ichecw 1 twindl -5.0 twindh +5.0 iasors 0 -
+   nprint 100 iprfrq 500 -
+   atom cdie fshift vshift cutnb 14.0 ctofnb 12.0 -
+   inbfrq -1 ihbfrq 0 -
+   iunwrit 12 iuncrd 21 kunit 22 nsavc 100
+! get instantaneous pressure in the system. NB: this fluctuates MUCH 
+calc vol = (4* ?PI * 25 ** 3 )/3.0  
+calc nf = 3 * ?NATOM -6 - 6493  !6493 is the number of SHAKE constraints
+pressure inst temp 298.0 volume @vol ndegf @nf
+
+write coor card name @FILE-0.crd
+* DNA duplex coordinates after initial 50ps SDB MD
+*
+! comment out the stop if you want to continue immediately with the next piece
+stop
+set N 1
+goto RUN_DYN 
+! have to get a few things in place before restarting dynamics
+label GET_PSF
+read psf card name @FILE-solv.psf
+read coor card name @FILE-solv-min.crd
+define SOLUTE sele segid a .or. segid b end
+! apply SDB potential, this is not contained in the restart file
+open unit 1 read form name $CHM_HOME/support/bpot/wat25.pot
+sbound read unit 1
+! you may want to include ions in here just to keep them from flying away
+sbound set xref 0.0 yref 0.0 zref 0.0 assign 1 -
+       sele  .not. hydrogen .and. (segid WAT .or. segid ION) end
+! friction coefficient for Langevin dynamics 
+scalar fbeta set 50.0 sele .not. hydrogen .and. segid WAT  end
+! keep water molecules rigid, and allow 2fs timestep
+shake bonH param
+
+label RUN_DYN 
+!!!!!!!!!!!!!!!! RESTART AND CONTINUE DYNAMICS
+! initial 50 ps heating MD run, no langevin dynamics with the heating
+set M @N
+decr M by 1
+open unit 11 read    form name @FILE-@M.res
+open unit 12 write   form name @FILE-@N.res
+open unit 21 write unform name @FILE-@N.cor
+open unit 22 write   form name @FILE-@N.mon
+
+! restrain one atom near origin; this restraint is not saved in the PSF
+print coor sele atom A 3 N1 end 
+cons harm force 10.0 sele atom A 3 N1 end
+dynamics restart  LANGEVIN time 0.002 nstep 1000 - !50000 -
+   rbuf 22.0 tbath 298.0 ilbfrq 10 - ! there is no heuristic update for ilbfrq
+   nprint 100 iprfrq 500 -
+   atom cdie fshift vshift cutnb 14.0 ctofnb 12.0 -
+   inbfrq -1 ihbfrq 0 -
+   iunread 11 iunwrit 12 iuncrd 21 kunit 22 nsavc 100
+
+! get instantaneous pressure in the system.  NB: this fluctuates MUCH 
+calc vol = (4* ?PI * 25 ** 3 )/3.0  
+calc nf = 3 * ?NATOM -6 - 6493  !6493 is the number of SHAKE constraints
+pressure inst temp 298.0 volume @vol ndegf @nf
+write coor card name @FILE-@N.crd
+* DNA duplex coordinates after initial 50ps + @N * 100 ps SDB MD
+*
+
+stop
+
+
+
+
+
+

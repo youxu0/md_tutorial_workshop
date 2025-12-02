@@ -1,0 +1,60 @@
+* write the atom index for OpenMM
+*
+
+!! write the atoms of posititon restraints
+open unit 101 write form name @wkdir/omm_restr_pos.txt
+echu 101
+
+prnlev 2
+
+define groups sele probb end
+set n ?nsel
+if @n ne 0 then
+  set i 1
+  label count_probb
+    define _ sele groups .subset. @i end
+    calc atmidx = ?selatom - 1
+    echo @atmidx BB
+    incr i
+    if i le @n goto count_probb
+endif
+
+define groups sele nucbb end
+set n ?nsel
+if @n ne 0 then
+  set i 1
+  label count_nucbb
+    define _ sele groups .subset. @i end
+    calc atmidx = ?selatom - 1
+    echo @atmidx BB
+    incr i
+    if i le @n goto count_nucbb
+endif
+
+define groups sele prosc .and. .not. hydro end
+set n ?nsel
+if @n ne 0 then
+  set i 1
+  label count_prosc
+    define _ sele groups .subset. @i end
+    calc atmidx = ?selatom - 1
+    echo @atmidx SC
+    incr i
+    if i le @n goto count_prosc
+endif
+
+define groups sele nucbs .and. .not. hydro end
+set n ?nsel
+if @n ne 0 then
+  set i 1
+  label count_nucbs
+    define _ sele groups .subset. @i end
+    calc atmidx = ?selatom - 1
+    echo @atmidx SC
+    incr i
+    if i le @n goto count_nucbs
+endif
+
+prnlev 5
+
+return

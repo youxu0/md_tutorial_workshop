@@ -1,0 +1,51 @@
+* read sequence and setup topology from a crd/pdb file
+*
+
+if form eq card set coor coor resi
+if form eq pdb  set coor pdb
+
+set autogen 
+if segid eq xwat set autogen noangle nodihe
+if segid eq sol set autogen noangle nodihe
+if segid eq ions set autogen noangle nodihe
+
+bomlev -1
+calc ires1 = ?nres + 1
+bomlev 0
+
+read sequ @coor segi @segid unit 21 
+bomlev -1 ! set for three-member ring
+gene @segid setup first none last @tail @autogen
+bomlev 0
+define res1 sele ires @ires1 show end
+set first @head
+
+if segm eq pro then
+  if head eq nter then
+    if ?selresn eq gly set first glyp
+    if ?selresn eq pro set first prop
+  endif
+  if head eq ace then
+    if ?selresn eq pro set first acp
+  endif
+
+else
+  if segm eq dna then
+    calc f = ?nres + ?selresi - @ires1
+    set i ?selresi
+    bomlev -1
+    patch deo5 @segid @i
+    label chain_dna
+      incr i by 1
+      patch deox @segid @i
+    if i .lt. @f goto chain_dna
+    bomlev 0
+  endif
+endif
+
+if head ne none patch @first @segid ?selresi
+if head eq ace ic gene sele res1 end
+
+
+
+return

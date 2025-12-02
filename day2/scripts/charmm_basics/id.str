@@ -1,0 +1,41 @@
+* Simulation definition file; this example is for DNA/RNA duplexes
+* open rtf, param, traj and set misc system variables
+* SYSTEM: some text describing the simulation
+*
+set work /nfs/mdwork/ln/...
+set top  /home/md/ln/my_toppar
+read rtf card name @top/top_all36_na.rtf
+read para card name @top/par_all36_na.prm FLEX
+!stream /nfs/mdwork/ln/b1b2/toppar_water_ions.str
+
+read psf card name  @work/c36.psf
+read coor card name @work/setup/initial.crd
+
+!DNA duplex (2x14 nt)
+! define segids
+set strand1 dna1
+set strand2 dna2
+! and residue numbers in strands
+set first1 1
+set last1 14
+set first2 15
+set last2 28
+! Trajectory (recentered)
+set begin 2500000
+set skip 5000
+set stop 40000000
+set firstu 101
+set u @firstu
+set nf 8
+
+set i 1
+label loop
+open unit @u read unform name @work/traj/recentered_@i.trj
+incr i by 1
+incr u by 1
+if i .le. @nf goto loop
+set MXTIME 80
+set MNTIME 5
+return
+
+	

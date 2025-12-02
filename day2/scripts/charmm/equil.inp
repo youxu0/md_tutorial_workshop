@@ -1,0 +1,101 @@
+* equilibrate the system using CHARMM or CHARMM/OpenMM
+* You Xu 2022/12
+* usage: charmm -i equil.inp >& equil.out
+
+
+set temp 298
+
+stream /home/xuyou/toppar/forcefields.inp
+
+set solv rect
+set psfname @pdb_@solv
+stream @wkdir/box_@pdb.str
+set traj @wkdir/traj
+
+read psf card name @wkdir/@psfname.psf
+read coor card name @wkdir/@psfname.crd
+
+stream $CHM_INP/define_domain.str
+stream $CHM_INP/read_cryst-nbonds.str
+
+
+! NVT initialization
+
+cons harm force 0.0 sele all end
+cons harm force 10.0 sele probb end
+open unit 31 write form name @traj/@psfname_ini.res
+set step chm0
+stream $CHM_INP/run_dynamics.str
+
+
+!!#######################################################################!!
+!! 1 possible TCONST/PCONST combination in CHARMM run                    !!
+!! 1.1 NVT run                                                           !!
+!!   set cpt langevin                                                    !!
+!!   set tconst firstt @temp finalt @temp tbath @temp rbuf 0.0           !!
+!!   set pconst                                                          !!
+!!   set ommspec                                                         !!
+!! 1.2 NPT run                                                           !!
+!!   set cpt cpt leap                                                    !!
+!!   set tconst hoover reft @temp tmass @tmass tbath @temp firstt @temp  !!
+!!   set pconst pint pref 1.0 pmass @pmass pgamma 20.0                   !!
+!!   set ommspec                                                         !!
+!!                                                                       !!
+!! 2 possible OMMSPEC in CHARMM/OpenMM run                               !!
+!! 2.1 NVT run                                                           !!
+!!   omm on                                                              !!
+!!   set cpt leap                                                        !!
+!!   set tconst firstt @temp finalt @temp tbath @temp rbuf 0.0           !!
+!!   set pconst                                                          !!
+!!   set ommspec langevin gamma 5                                        !!
+!! 2.2 NPT run                                                           !!
+!!   omm on                                                              !!
+!!   set cpt leap                                                        !!
+!!   set tconst firstt @temp finalt @temp tbath @temp rbuf 0.0           !!
+!!   set pconst                                                          !!
+!!   set ommspec langevin gamma 5 prmc pref 1.0 iprsfrq 100              !!
+!!                                                                       !!
+!!#######################################################################!!
+
+! NVT equilibration
+
+cons harm force 0.0 sele all end
+cons harm force 5.0 sele probb end
+
+omm on
+set cpt leap
+set tconst firstt @temp finalt @temp tbath @temp rbuf 0.0
+set pconst
+set ommspec langevin gamma 5
+
+set step chm_omm
+set nstep 100000
+set timestep 0.001
+
+open unit 30 read form name @traj/@psfname_ini.res
+open unit 31 write form name @traj/@psfname_eq.res
+open unit 32 write unfo name @traj/@psfname_eq.dcd
+ 
+stream $CHM_INP/run_dynamics.str
+write coor pdb name @wkdir/@psfname_eq.pdb
+write coor card name @wkdir/@psfname_eq.crd
+
+! NPT equilibration
+
+cons harm force 0.0 sele all end
+
+set ommspec langevin gamma 5 prmc pref 1.0 iprsfrq 100
+set nstep 1000000
+set timestep 0.002
+
+open unit 30 read form name @traj/@psfname_eq.res
+open unit 31 write form name @traj/@psfname_0.res
+open unit 32 write unfo name @traj/@psfname_0.dcd
+ 
+stream $CHM_INP/run_dynamics.str
+write coor pdb name @wkdir/@psfname_eq.pdb
+write coor card name @wkdir/@psfname_eq.crd
+
+omm off
+
+stop

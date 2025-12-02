@@ -1,0 +1,50 @@
+*FILENAME: minimize.inp
+*PURPOSE:  minimize protein with xtal waters in vacuum
+*AUTHOR:   Lennart Nilsson, Karolinska Institutet, October 2003
+*
+! use harmonic constraints to make minimization gradual
+! take psf and coordinates that were generated with gen-prot.inp
+! Unix environment variable CHM_HOME has to point to CHARMM installation directory
+
+! Get definitions of amino acids and standard parameters
+read rtf   card name $CHM_HOME/toppar/top_all22_prot.inp
+read param card name $CHM_HOME/toppar/par_all22_prot.inp
+
+! Get psf and coordinates
+read psf card name 4pti.psf
+read coor card name 4pti.crd
+
+! Save coordinates also in comparsion coordinate set for later use
+coor copy comp
+
+! Harmonic constraints on all protein atoms
+cons harm force 20.0 sele segid bpti end
+
+! First used Steepest Descent (a gentle minimizer)
+minimize sd nstep 50 cdie eps 1.0 fshift vshift cutnb 13.0 ctofnb 12.0
+
+! How different is the structure now?
+coor orie rms sele segid bpti end
+! And if we look at the waters instead?
+coor orie rms sele segid xwat end
+
+! Reduce harmonic constraints and minimize some more
+cons harm force 10.0 sele segid bpti end
+minimize abnr nstep 50
+coor orie rms sele segid bpti end
+! turn off harmonic constraints
+cons harm force 0.0 sele segid bpti end
+! then small constraints on backbone only
+cons harm force 5.0 sele segid bpti .and. -
+    (type C .or. type N .or. type CA .or. type O) end
+minimize abnr nstep 50
+coor orie rms sele segid bpti end
+cons harm force  0.0 sele segid bpti end
+minimize abnr nstep 100 
+coor orie rms sele segid bpti end
+
+write coor card name 4pti_min.crd
+* 4pti coordinates after some minimization
+* rmsd from xtal: ?rms
+* total energy: ?ener
+*

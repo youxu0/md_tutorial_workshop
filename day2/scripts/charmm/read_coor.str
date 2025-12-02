@@ -1,0 +1,21 @@
+* read coordinates from a crd/pdb file
+*
+
+bomlev 0
+rewind unit 21
+read coor @form unit 21 resid  
+
+define undef sele .not. (hydr .or. init) end
+if ?nsel ne 0 then
+  ic gene sele undef end
+  ic fill preserved
+  ic para
+  ic build
+endif
+coor shake
+define undef sele .not. init show end
+hbuild
+
+coor copy comp
+
+return

@@ -1,0 +1,58 @@
+* build solvent box with neutral charge and specified ion strength
+* create the periodic boundary conditions
+*
+
+coor orie sele all end
+coor stat
+
+if solv eq cubi then
+  calc xsiz = int( ABS( ?XMAX - ?XMIN ) + 16 )
+  set  ysiz @xsiz
+  set  zsiz @xsiz
+else
+  calc xsiz = int( ABS( ?XMAX - ?XMIN ) + 16 )
+  calc ysiz = int( ABS( ?YMAX - ?YMIN ) + 20 )
+  calc zsiz = int( ABS( ?ZMAX - ?ZMIN ) + 20 )
+endif
+
+stream $CHM_INP/solventbox.str
+coor stat
+! 0.15 mM NaCl
+define bulko sele type OH2 .and. resn tip3 end
+calc icl = ?NSEL * @ionconc / 55
+set  ina = @icl
+! neutralize
+if ?cgtot .gt. 0 then
+  calc icl = @icl + abs( ?cgtot )
+  calc icl = int( @icl )
+endif
+if ?cgtot .lt. 0 then
+  calc ina = @ina + abs ( ?cgtot )
+  calc ina = int( @ina )
+endif
+set sol .not. resn tip3
+set mnd  5.0
+stream $CHM_INP/addion.str
+
+join wat renumber
+rename segi sol sele segi wat end
+rename segi ions sele segi cl end
+rename segi ion1 sele segi na end 
+if ipot ne 0 then 
+  rename segi ion2 sele segi pot end
+  join ions ion1 ion2 renumber
+else
+  join ions ion1 renumber
+endif
+
+crystal define @solv @xsiz @ysiz @zsiz @abg @abg @abg
+crystal build cutoff 16.0
+image byres sele .not. solute end
+image byseg sele solute end
+
+open unit 10 write card name @wkdir/crystal_image.str
+crystal write card unit 10
+
+system "python $CHM_INP/checkfft.py ?XTLA ?XTLB ?XTLC @WKDIR"
+
+return

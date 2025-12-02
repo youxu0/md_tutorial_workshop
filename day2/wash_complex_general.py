@@ -10,15 +10,16 @@ import subprocess
 import numpy as np
 import MDAnalysis as mda
 import warnings
+import ss_bond_finder
 
 
-###### User-defined variables
-pdbs = {'4zqk': []} # {pdb: [ligs]}
-path = '/home/xu/projects/examples/md_tutorial/tests'
+###### User-defined variables ###########
+pdbs = {'1rna': []} # {pdb: [ligs]}
+path = '/home/xu/projects/examples/md_tutorial/md_tutorial_workshop/day2'
 tmp = f'{path}/tmp'
 output = f'{path}/mdstarting'
 # ch2seg_ids = {'A': 'B', 'B': 'A'}
-offsets = {'PROA': 17, 'PROB': 32}
+offsets = {} #{'PROA': 17, 'PROB': 32}
 ############################
 
 
@@ -101,17 +102,18 @@ def get_nucleotide_type(resname: str) -> str:
 if __name__ == "__main__":
 
     for pdb, ligs in pdbs.items():
-        name = f'{pdb}'
+        pdb_inp = f'{path}/{pdb}.pdb'
+        pdb_out = f'{output}/{pdb.lower()}.pdb'        
+        u = mda.Universe(pdb_inp)
         
-        u = mda.Universe(f'{path}/{name}.pdb')
         protein_atoms = u.select_atoms('protein')
         nucleic_atoms = u.select_atoms('nucleic')
         
         if len(protein_atoms) > 0:
-            # pqr_out = f'{tmp}/{name}.pqr'
-            # run_pdb2pqr(f'{path}/{name}.pdb', pqr_out)
-            # u = mda.Universe(pqr_out)
-            # rename_histidine(u)
+            pqr_out = f'{tmp}/{pdb}.pqr'
+            run_pdb2pqr(pdb_inp, pqr_out)
+            u = mda.Universe(pqr_out)
+            rename_histidine(u)
             biomolecule = protein = u.select_atoms('protein')
             try:
                 chainids = biomolecule.segments.chainIDs
@@ -124,7 +126,7 @@ if __name__ == "__main__":
             biomolecule = nucleic = nucleic_atoms
             first_resname = nucleic.residues[0].resname
             nuc_type = get_nucleotide_type(first_resname)
-            chainID = list(set(biomolecule.segments.chainIDs[0]))
+            chainID = [cid[0] for cid in biomolecule.segments.chainIDs]
             for i, seg in enumerate(biomolecule.segments):
                 seg.segid = f'{nuc_type}{chainID[i]}'
             convert_nucleotide_resnames(u)
@@ -134,18 +136,22 @@ if __name__ == "__main__":
             biomolecule = mda.Merge(protein, nucleic)
 
         complex = biomolecule
-        renumber_resids(complex, offsets)
+        if offsets:
+            renumber_resids(complex, offsets)
 
         if np.any(ligs):
-            # print('ligands detected')
-            u0 = mda.Universe(f'{name}.pdb')
+            print('ligands detected')
+            # u0 = mda.Universe(f'{name}.pdb')
             for i, lig in enumerate(ligs):
-                ligand = u0.select_atoms(f'resname {lig.upper()}')
+                ligand = u.select_atoms(f'resname {lig.upper()}')
                 ligand.residues[0].resid = i + 1
                 ligand.segments[0].segid = 'LIG'
             complex = mda.Merge(biomolecule, ligand)
 
-        complex.atoms.write(f'{output}/{name}.pdb')
+        complex.atoms.write(pdb_out)
+        
+        ss_bond_finder.run(pdb_out)
+
 
         # water = u.select_atoms('resname HOH')
         # act_wat = u.select_atoms('resname HOH and around 4 resname '+lig)

@@ -1,0 +1,74 @@
+*FILENAME: gen-dna.inp
+*PURPOSE:  generate psf for double stranded DNA in vacuum
+*AUTHOR:   Lennart Nilsson, Karolinska Institutet (October 8, 2003)
+*
+! Standalone CHARMM input script.
+! Uses unix environment variable CHM_HOME to find root of charmm installation
+! and reads coordinates from a PDB file in directory pointed to by unix env. var.
+! CHM_STREAM
+!REFERENCE: HBUILD procedure to place hydrogens
+! Brunger, A. T., and Karplus, M. (1988). Polar Hydrogen Positions in Proteins:
+! Empirical Energy Placement and Neutron Diffraction Comparison. Proteins 4, 148-156.
+
+! get nucleotide definitions and parameters
+read rtf  card name $CHM_HOME/toppar/top_all27_na.rtf
+read para card name $CHM_HOME/toppar/par_all27_na.prm
+
+
+read sequence card 
+* first strand
+*
+4
+ade thy cyt gua
+
+! No end phosphate groups
+gene a first 5ter last 3ter
+
+read sequence card 
+* second, complementary, strand
+*
+4
+cyt gua ade thy
+
+gene b first 5ter last 3ter 
+
+! since the standard RTF is for RNA we now have to make this into DNA
+! this is thus NOT necessary for RNA
+patch deo1 a 2 ! deo1 is for pyrimidines
+patch deo1 a 3 
+patch deo2 a 1 ! deo2 is for purines
+patch deo2 a 4
+
+patch deo1 b 1
+patch deo1 b 4
+patch deo2 b 2
+patch deo2 b 3
+
+! read coordinates
+! note that segid has to be present in rightmost column in the PDB file and that
+! with two segments in the structure we need the RESID keyword when reading 
+! coordinates from a pdb file
+read coor pdb name /home/xuyou/projects/scripts/charmm/atcg.pdb RESId
+
+! add hydrogens, if needed
+
+hbuild sele hydrogen end
+
+! quick check that everything is in order
+energy cutnb 14.0 ctofnb 12.0 fshift vshift
+! how big is the molecule?
+coor stat
+coor rgyr
+
+! save psf and coordinates
+write psf card name atcg.psf
+* DNA duplex, rtf/para v27
+*
+! the CHARMM formatted file is easier to use for CHARMM
+write coor card name atcg1.crd
+* dna duplex 
+*
+! but we save it  as pdb file also
+write coor pdb name atcg1.pdb
+* dna duplex
+*
