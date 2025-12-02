@@ -15,34 +15,28 @@ mamba --version # test mamba
 - https://docs.openmm.org/8.0.0/userguide/application/01_getting_started.html
   ```bash
   conda create -n openmm # cerate an enviroment
+  conda activate openmm # activate your environment
   conda install -c conda-forge openmm # Install openmm from conda-forge
   conda install -c conda-forge openmm cudatoolkit=10.0 # Or you can request a version that is compiled for a specific CUDA version
   python -m openmm.testInstallation # Verify your installation
   ```
 - later in this MD workshop, you can install the relevent MD library such as MDanalysis, propka, matplotlib in this environment.
 
-### MD analysis
-- MDAnalysis is a widely used Python library for analyzing trajectories from molecular dynamics (MD) simulations and handling various biomolecular structure formats.
+### MDAnalysis Pdb2pqr Propka Openbabel Biopython
+- ``MDAnalysis`` is a widely used Python library for analyzing trajectories from molecular dynamics (MD) simulations and handling various biomolecular structure formats.
+- ``pdb2pqr`` automates many of the common tasks of preparing structures for continuum solvation calculations as well as many other types of biomolecular structure modeling, analysis, and simulation. 
+- ``PROPKA 3`` predicts the pKa values of ionizable groups in proteins and protein-ligand complexes based on the 3D structure.
+- ``OpenBabel`` is a chemistry toolbox used to convert, analyze, and handle molecular structure data.
+- ``Biopython`` provides tools to work with biological data, especially sequences, structures, alignments, and databases.
+- Install these packages through conda.
 ```bash
   conda install -c conda-forge mdanalysis 
-  conda install -c conda-forge MDAnalysisTests # To install test cases cases (about 90 MB in size) run
+  conda install pdb2pqr
+  conda install propka
+  conda install biopython
+  sudo apt install openbabel
   ```
-### pdb2pqr
-- This software automates many of the common tasks of preparing structures for continuum solvation calculations as well as many other types of biomolecular structure modeling, analysis, and simulation. 
-```bash
-pip install pdb2pqr
-```
 
-### Propka
-- PROPKA 3 predicts the pKa values of ionizable groups in proteins and protein-ligand complexes based on the 3D structure.
-```bash
-pip install --upgrade propka
-```
-### Openbabel
-- OpenBabel is a chemistry toolbox used to convert, analyze, and handle molecular structure data.
-```bash 
-sudo apt install openbabel
-```
 ### CHARMM
 - We use CHARMM here to do system setup and trajectory analysis.
 - https://wiki.wias.xyz/doku.php?id=charmm
@@ -58,6 +52,7 @@ sudo apt install openbabel
 - https://www.ks.uiuc.edu/Development/Download/download.cgi?PackageName=VMD
 
 ### MOE
+- It is a commercial softeware for drug design.
 - https://wiki.wias.xyz/doku.php?id=moe
 
 ## Remote terminal and IDE
