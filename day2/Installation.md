@@ -27,13 +27,11 @@ mamba --version # test mamba
 - ``pdb2pqr`` automates many of the common tasks of preparing structures for continuum solvation calculations as well as many other types of biomolecular structure modeling, analysis, and simulation. 
 - ``PROPKA 3`` predicts the pKa values of ionizable groups in proteins and protein-ligand complexes based on the 3D structure.
 - ``OpenBabel`` is a chemistry toolbox used to convert, analyze, and handle molecular structure data.
-- ``Biopython`` provides tools to work with biological data, especially sequences, structures, alignments, and databases.
 - Install these packages through conda.
 ```bash
   conda install -c conda-forge mdanalysis 
   conda install pdb2pqr
   conda install propka
-  conda install biopython
   sudo apt install openbabel
   ```
 
