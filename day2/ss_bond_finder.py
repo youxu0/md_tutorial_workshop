@@ -8,9 +8,12 @@
 
 import sys
 import requests
+from pathlib import Path
 import numpy as np
+import pdb2pqr as p2p
 from pdb2pqr.main import setup_molecule, is_repairable
 from pdb2pqr.utilities import dihedral
+
 
 
 def get_ss_count_from_rcsb(pdb_id: str) -> int:
@@ -165,27 +168,20 @@ def run(file_name: str):
     # print("        PDB Disulfide Bond Finder        ")
     # print("Collect if SG-SG distance is within 1-3 Å")
     # print("-----------------------------------------\n")
-    # parser = argparse.ArgumentParser(description="Find potential disulfide bonds in a PDB file.")
-    # parser.add_argument('pdb_file', type=str,
-    #                     help='Input PDB file name')
-    # args      = parser.parse_args()
-    # file_name = args.pdb_file
-    
     pdb_id = Path(file_name).stem.lower()
     
     if not file_name.endswith('.pdb'):
         raise ValueError('Input structure file must be a PDB file.')
 
     ss_count = get_ss_count_from_rcsb(pdb_id)    
-    if ss_count == 0:
-        print(f"No disulfide bonds reported in RCSB for '{file_name}'.")
-        return
-    else:
-        structure       = read_pdb_file(file_name)
-        cysteines       = get_cysteines(structure)
-        disulfide_bonds = find_disulfide_bonds(cysteines)
+    with open(f'patch_{pdb_id}.str', 'w') as fout:
+        if ss_count == 0:
+            print(f"No disulfide bonds reported in RCSB for '{file_name}'.")
+        else:
+            structure       = read_pdb_file(file_name)
+            cysteines       = get_cysteines(structure)
+            disulfide_bonds = find_disulfide_bonds(cysteines)
 
-        with open(f'patch_{pdb_id}.str', 'w') as fout:
             if disulfide_bonds:
             # print(f"Potential disulfide bonds found in '{file_name}': ")
                 for bond in disulfide_bonds:
@@ -207,7 +203,7 @@ def run(file_name: str):
             #       "The criterion is loose, so if your PDB is an experimental structure, pls remove redundant bond(s) in patch.str based on SSBOND.\n")
             else:
                 print(f"Potential disulfide bonds NOT found in '{file_name}'.")
-            fout.write("return\n")
+        fout.write("return\n")
 
 
 if __name__ == "__main__":

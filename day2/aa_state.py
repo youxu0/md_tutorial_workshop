@@ -180,22 +180,23 @@ def patch_struct(biomolecule: p2p.biomolecule.Biomolecule,
                                     f"{new_name} {chain_id}{resnum:>4}")
 
 
-def main():
-    print("--------------------------------------------")
-    print("        PDB Amino Acid State Assigner       ")
-    print("Based on pKa from PROPKA 3.5 and pdb2pqr 3.6")
-    print("--------------------------------------------\n")
-    parser = argparse.ArgumentParser(description="Assign amino acid protonation states.")
-    parser.add_argument('pdb_file', type=str,
-                        help='Input PDB file name')
-    parser.add_argument('--with-ph', dest='pH', type=float, action="store", default=7.4,
-                        help='pH value of the environment (default: 7.4, as human)')
-    parser.add_argument('--ligand', type=str, default=None,
-                        help='File name of ligands in MOL2 format (default: None)')
-    args     = parser.parse_args()
-    ph       = args.pH
-    pdb_name = args.pdb_file
-    ligand   = args.ligand if args.ligand != 'None' else None
+def run(pdb_name: str, ph: float=7.4, ligand: str = None):
+    # print("--------------------------------------------")
+    # print("        PDB Amino Acid State Assigner       ")
+    # print("Based on pKa from PROPKA 3.5 and pdb2pqr 3.6")
+    # print("--------------------------------------------\n")
+    # parser = argparse.ArgumentParser(description="Assign amino acid protonation states.")
+    # parser.add_argument('pdb_file', type=str,
+    #                     help='Input PDB file name')
+    # parser.add_argument('--with-ph', dest='pH', type=float, action="store", default=7.4,
+    #                     help='pH value of the environment (default: 7.4, as human)')
+    # parser.add_argument('--ligand', type=str, default=None,
+    #                     help='File name of ligands in MOL2 format (default: None)')
+    # args     = parser.parse_args()
+    # ph       = args.pH
+    # pdb_name = args.pdb_file
+    # ligand   = args.ligand if args.ligand != 'None' else None
+    
     if not pdb_name.endswith('.pdb'):
         raise ValueError('Input structure file must be a PDB file.')
 
@@ -216,7 +217,15 @@ def main():
     biomolecule.remove_hydrogens()
     biomolecule.update_ss_bridges()
     # add pKa
-    pka_df = run_propka(parser)
+    dummy_parser = argparse.ArgumentParser()
+    dummy_parser.add_argument("pdb_file")
+    dummy_parser.add_argument("--parameters")
+    # Use a fake argv for run_propka
+    sys_argv_backup = sys.argv
+    sys.argv = ["aa_state.py", pdb_name]
+    pka_df = run_propka(dummy_parser)
+    sys.argv = sys_argv_backup
+    
     mask   = np.char.startswith(pka_df['group_label'].to_numpy(dtype=str),
                               pka_df['res_name'].to_numpy(dtype=str))
     biomolecule.apply_pka_values('', ph,
@@ -241,9 +250,22 @@ def main():
     hydrogen_routines.cleanup()
     biomolecule.set_states()
     patch_struct(biomolecule, pdb_name, pka_df, ph)
-    print('\nPlease check all modified residue states above carefully '
-          'before proceeding to the next step!')
-    print('Finished.')
+    # print('\nPlease check all modified residue states above carefully '
+    #       'before proceeding to the next step!')
+    # print('Finished.')
+    # return pka_df
+    
+def main():
+    parser = argparse.ArgumentParser(description="Assign amino acid protonation states.")
+    parser.add_argument('pdb_file', type=str,
+                        help='Input PDB file name')
+    parser.add_argument('--with-ph', dest='pH', type=float, action="store", default=7.4,
+                        help='pH value of the environment (default: 7.4, as human)')
+    parser.add_argument('--ligand', type=str, default=None,
+                        help='File name of ligands in MOL2 format (default: None)')
+    args = parser.parse_args()
+    
+    run(args.pdb_file, ph=args.pH, ligand=args.ligand)
 
 if __name__ == "__main__":
     main()
