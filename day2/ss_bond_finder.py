@@ -9,22 +9,21 @@
 import sys
 import math
 import requests
-import argparse
+from pathlib import Path
 from Bio.PDB import PDBParser, Structure, Residue, vectors
 
 
-def get_ss_count_from_rcsb(file_name: str) -> int:
+def get_ss_count_from_rcsb(pdb_id: str) -> int:
     """
     Extracts the number of disulfide bonds from the RCSB PDB file header.
 
     Args:
-        file_name (str): PDB file name.
+        pdb_id (str): PDB file name.
 
     Returns:
         int: Number of disulfide bonds in the PDB file header.
     """
 
-    pdb_id = file_name.split(".")[0]
     url    = f"https://data.rcsb.org/rest/v1/core/entry/{pdb_id}"
     r      = requests.get(url)
     if r.status_code != 200:
@@ -58,31 +57,31 @@ def read_pdb_file(file_name: str) -> Structure:
     return structure
 
 
-def discard_residue(res: Residue, model_type: str) -> bool:
-    """
-    Determines if a residue should be discarded based on B-factor and pLDDT,
-    depending on model type (experimental or AlphaFold model).
+# def discard_residue(res: Residue, model_type: str) -> bool:
+#     """
+#     Determines if a residue should be discarded based on B-factor and pLDDT,
+#     depending on model type (experimental or AlphaFold model).
 
-    Args:
-        res (Residue): Residue to check.
-        model_type (str): Type of model ('alphafold' or 'experimental')
+#     Args:
+#         res (Residue): Residue to check.
+#         model_type (str): Type of model ('alphafold' or 'experimental')
 
-    Returns:
-        bool: True if residue should be discarded, False otherwise.
-    """
+#     Returns:
+#         bool: True if residue should be discarded, False otherwise.
+#     """
 
-    if not model_type:
-        return False
+#     if not model_type:
+#         return False
 
-    threshold = 50 if model_type == "alphafold" else 30
+#     threshold = 50 if model_type == "alphafold" else 30
 
-    for atom in res:
+#     for atom in res:
 
-        if (   (model_type == "alphafold"    and atom.get_bfactor() < threshold) 
-            or (model_type == "experimental" and atom.get_bfactor() > threshold)):
-            return True
+#         if (   (model_type == "alphafold"    and atom.get_bfactor() < threshold) 
+#             or (model_type == "experimental" and atom.get_bfactor() > threshold)):
+#             return True
 
-    return False
+#     return False
 
 
 def get_cysteines(structure: Structure) -> list:
@@ -109,10 +108,10 @@ def get_cysteines(structure: Structure) -> list:
     cysteines = []
 
     for model in structure:
-        for chain in model:
-            for res in chain:
-                if (    res.get_resname() == "CYS" 
-                    and not discard_residue(res, model_type)):
+        for segment in model:
+            for res in segment:
+                if (    res.get_resname() == "CYS" ):
+                    # and not discard_residue(res, model_type)):
                     cysteines.append(res)
 
     return cysteines
@@ -191,54 +190,57 @@ def find_disulfide_bonds(cysteines: list) -> list[tuple]:
     return disulfide_bonds
 
 
-def main():
+def run(file_name: str):
 
-    print("-----------------------------------------")
-    print("        PDB Disulfide Bond Finder        ")
-    print("Collect if SG-SG distance is within 1-3 Å")
-    print("-----------------------------------------\n")
-    parser = argparse.ArgumentParser(description="Find potential disulfide bonds in a PDB file.")
-    parser.add_argument('pdb_file', type=str,
-                        help='Input PDB file name')
-    args      = parser.parse_args()
-    file_name = args.pdb_file
+    # print("-----------------------------------------")
+    # print("        PDB Disulfide Bond Finder        ")
+    # print("Collect if SG-SG distance is within 1-3 Å")
+    # print("-----------------------------------------\n")
+    # parser = argparse.ArgumentParser(description="Find potential disulfide bonds in a PDB file.")
+    # parser.add_argument('pdb_file', type=str,
+    #                     help='Input PDB file name')
+    # args      = parser.parse_args()
+    # file_name = args.pdb_file
+    
+    pdb_id = Path(file_name).stem.lower()
+    
     if not file_name.endswith('.pdb'):
         raise ValueError('Input structure file must be a PDB file.')
 
-    ss_count = get_ss_count_from_rcsb(file_name)
+    ss_count = get_ss_count_from_rcsb(pdb_id)    
     if ss_count == 0:
         print(f"No disulfide bonds reported in RCSB for '{file_name}'.")
         return
     else:
         structure       = read_pdb_file(file_name)
         cysteines       = get_cysteines(structure)
+        print('cysteines', cysteines)
         disulfide_bonds = find_disulfide_bonds(cysteines)
 
-        if disulfide_bonds:
-            print(f"Potential disulfide bonds found in '{file_name}': ")
-            fout = open('patch.str', 'a')
-            for bond in disulfide_bonds:
-                info = (bond[0].segid, bond[0].id[1],
-                        bond[1].segid, bond[1].id[1],
-                        bond[2], bond[3])
-                fout.write(f"patch disu {info[0]} {info[1]} {info[2]} {info[3]}\n")
-                print(f"* CYS {info[0]:3s} {info[1]:<6d} - CYS {info[2]:3s} {info[3]:<6d} "
-                      f"| Distance: {info[4]:.2f} Å | Angle: {info[5]:.2f}º")
-            fout.write("auto angl dihe\n")
-            fout.close()
-            print(f"\nResults saved in 'patch.str'.")
+        with open(f'patch_{pdb_id}.str', 'w') as fout:
+            if disulfide_bonds:
+            # print(f"Potential disulfide bonds found in '{file_name}': ")
+                for bond in disulfide_bonds:
+                    info = (bond[0].segid, bond[0].id[1],
+                            bond[1].segid, bond[1].id[1],
+                            bond[2], bond[3])
+                    fout.write(f"patch disu {info[0]} {info[1]} {info[2]} {info[3]}\n")
+                    print(f"* CYS {info[0]:3s} {info[1]:<6d} - CYS {info[2]:3s} {info[3]:<6d} "
+                        f"| Distance: {info[4]:.2f} Å | Angle: {info[5]:.2f}º")
+            print(f"\nResults saved in 'patch_{pdb_id}.str'.")
 
             if ss_count is not None:
-                print(f"\nNote: {ss_count} disulfide bond(s) reported in RCSB.")
+                # print(f"\nNote: {ss_count} disulfide bond(s) reported in RCSB.")
                 if ss_count != len(disulfide_bonds):
                     print(f"Warning: Number of inferred bonds ({len(disulfide_bonds)}) does not match RCSB report ({ss_count}).")
 
-            print("IMPORTANT NOTE: Pls verify the results carefully by comparing with original PDB header info SSBOND!!!\n"
-                  "The residue id in your PDB file may differ from RCSB if you have made some preprocessing about reindex.\n"
-                  "The criterion is loose, so if your PDB is an experimental structure, pls remove redundant bond(s) in patch.str based on SSBOND.\n")
-        else:
-            print(f"Potential disulfide bonds NOT found in '{file_name}'.")
+            # print("IMPORTANT NOTE: Pls verify the results carefully by comparing with original PDB header info SSBOND!!!\n"
+            #       "The residue id in your PDB file may differ from RCSB if you have made some preprocessing about reindex.\n"
+            #       "The criterion is loose, so if your PDB is an experimental structure, pls remove redundant bond(s) in patch.str based on SSBOND.\n")
+            else:
+                print(f"Potential disulfide bonds NOT found in '{file_name}'.")
+            fout.write("return\n")
 
 
 if __name__ == "__main__":
-    main()
+    run()
