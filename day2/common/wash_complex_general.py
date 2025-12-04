@@ -1,16 +1,22 @@
 #!/usr/bin/env python
 
-#### This script processes PDB files to prepare MD simulation starting structures.
-#### It handles proteins, nucleic acids, water, and ligands
-#### It needs further refinement
-#### You Xu, updated in Dec 2025 
-
+'''
+This script wash PDB files to prepare MD simulation starting structures for CHARMM.
+It handles proteins, nucleic acids, water, ions, and ligands
+Depedencies: MDAnalysis, pdb2pqr
+It needs further refinement
+TODO: 
+1. Auto patching missing loop
+2. Auto protonation for modified nucleic acids
+Author: You Xu
+Contributors: Runtong Qian
+Updated in Dec 2025
+'''
 
 import importlib, contextlib
 from pathlib import Path
 from collections import defaultdict
 import warnings, sys, os
-import numpy as np
 import MDAnalysis as mda
 import ss_bond_finder
 
@@ -18,10 +24,10 @@ p2p = importlib.import_module("pdb2pqr.main")
 
 
 ###### User-defined variables ###########
-pdbs = {'2ere': []} # {pdb: [ligs]}
+pdbs = {'5f4n': ['5uy', '5uz']} # {pdb: [ligs]}
 path = '/home/xu/projects/examples/md_tutorial/md_tutorial_workshop/day2'
-has_wat=True
-has_ion2=True
+has_wat=False
+has_ion2=False
 offsets = {} #{'PROA': 17, 'PROB': 32}
 ############################
 
@@ -83,17 +89,17 @@ def get_nucleotide_type(resname: str) -> str:
         raise ValueError(f"Unknown nucleotide residue name: {resname}")
         
 
-class WashComplex:
+class ComplexWasher:
     
-    def __init__(self, pdb_name: str, path: str, ligand: str = None):
+    def __init__(self, pdb_name: str, path: str, ligs: list[str] = None):
         self.pdb_name = pdb_name
         self.path = path
         self.pdb_out = f'{path}/mdstarting/{pdb_name}.pdb'
         self.pqr = f'{path}/tmp/{pdb_name}.pqr'
+        self.lig_names = ligs
         self.u = None
         self.protein = None
         self.nucleic = None
-        self.others = None
         self._make_dir(path)
         self._protonation()
         
@@ -126,19 +132,20 @@ class WashComplex:
         self.u = mda.Universe(pdb_inp)
         self.protein = self.u.select_atoms('protein')
         self.nucleic = self.u.select_atoms('nucleic')
-        self.others = self.u.select_atoms('not protein and not nucleic')
         solvent = self.u.select_atoms('water or (resname NA CL K MG ZN CAL)')
         ions = self.u.select_atoms('resname NA CL K MG ZN CAL')
         if len(self.protein) > 0:
             prot_in = f'{self.path}/tmp/protein.pdb'
-            protein = self.protein + solvent
+            if solvent:
+                protein = self.protein + solvent
             protein.atoms.write(prot_in)
             run_pdb2pqr(prot_in)
-            protein = mda.Universe(self.pqr).select_atoms('protein')
+            self.protein = mda.Universe(self.pqr).select_atoms('protein')
             ### including solvent to identify protonation state
-            self.protein = mda.Merge(protein, ions).atoms
+            if ions:
+                self.protein = mda.Merge(self.protein, ions).atoms
             
-    def find_zinc_finger(self, res):
+    def find_zinc_finger(self, res: mda.ResidueGroup) -> mda.AtomGroup:
         '''
         Manually define zinc fingers since pdb2pqr does not recognize them
         '''
@@ -234,7 +241,9 @@ class WashComplex:
             fout.write('return\n')        
             
     def renumber_resids(self, offsets: dict=None):
-        '''renumber residues starting from 1 or given offset'''
+        '''
+        Renumber residues starting from 1 or given offset
+        '''
         if offsets is None:
             return
         for seg in self.u.segments:
@@ -299,43 +308,26 @@ class WashComplex:
         if offsets:
             self.renumber_resids(complex, offsets)
 
-        if np.any(ligs):
-            print('ligands detected')
-            # u0 = mda.Universe(f'{name}.pdb')
-            for i, lig in enumerate(ligs):
+        if self.lig_names:
+            for i, lig in enumerate(self.lig_names):
                 ligand = self.u.select_atoms(f'resname {lig.upper()}')
                 ligand.residues[0].resid = i + 1
-                ligand.segments[0].segid = 'LIG'
-            complex = mda.Merge(biomolecule, ligand)
+                ligand.segments[0].segid = 'LIGS'
+                for atom in ligand.atoms:
+                    atom.record_type = 'ATOM'
+                complex = mda.Merge(complex.atoms, ligand)
+            seg_info['LIGS'] = []
 
-        # complex.atoms.record_type = 'ATOM'
         complex.atoms.write(self.pdb_out)
         patch_info.extend(ss_bond_finder.run(self.pdb_out))
         self.write_aa_patch(patch_info)
         self.write_seg_info(seg_info)
 
-        
-
 
 if __name__ == "__main__":
 
     for pdb, ligs in pdbs.items():
-        washer = WashComplex(pdb, f'{path}/{pdb}')
+        washer = ComplexWasher(pdb, f'{path}/{pdb}', ligs=ligs)
         washer.main(has_wat, has_ion2)
         
-
-
-
-        # water = u.select_atoms('resname HOH')
-        # act_wat = u.select_atoms('resname HOH and around 4 resname '+lig)
-        # act_wat.segments.segids = 'XWAT'
-        # act_wat.residues.resnames = "TIP3"
-        # # print(len(act_wat))
-        # for i in range(len(act_wat.atoms)):
-        #     act_wat.atoms[i].residue.resid = i+1
-        #     act_wat.atoms[i].name = 'OH2'
-        # act_wat.write(wkfile+'_xwat.pdb')
-
-        # # complex_xw = mda.Merge(complex.atoms, act_wat)
-        # # complex_xw.atoms.write('comp_x.pdb')
 

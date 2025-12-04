@@ -6,7 +6,7 @@ ioformat extended
 
 ! read the force field files here
 stream forcefields.str
-!stream toppar_ligands.str
+stream toppar_ligands.str
 
 set solv cubi
 set psfname @name_@solv

@@ -3,10 +3,11 @@
 
 define membrane sele segi memb end
 define solute sele .not. (segi sol .or. segi ions .or. membrane) end
+define complex sele solute .and. .not. (segi metl .or. segi xwat) end
 define probb sele solute .and. (type N .or. type CA .or. type C .or. type O) end
-define prosc sele segi pro* .and. .not. probb end
+define prosc sele segi pro* .and. .not. (probb .or. type HN .or. type *T* .or. hydr) end
 define nucbb sele solute .and. (type P .or. type O5' .or. type C5' .or. type C4' .or. type C3' .or. type O3') end
-define nucbs sele (segi dna* .or. segi rna*) .and. .not. (type P .or. type O+P .or. type *') end
+define nucbs sele (segi dna* .or. segi rna*) .and. .not. (type P .or. type O+P .or. type *' .or. hydr) end
 define backbone sele probb .or. nucbb end
 define sidechain sele prosc .or. nucbs end
 define ligands sele segi lig* end

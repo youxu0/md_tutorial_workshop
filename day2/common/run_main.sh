@@ -18,7 +18,7 @@ setup(){
 }
 
 
-pdb='2ere'
+pdb='5f4n'
 todo=setup
 solv=cubi 
 
