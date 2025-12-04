@@ -1,0 +1,177 @@
+* Setup the complex system for MD simulation and FEP using FECO
+* You Xu 2022/12
+* usage: charmm -i setup.inp > setup.out name= wkdir= todo= 
+*
+ioformat extended
+
+! read the force field files here
+stream forcefields.str
+!stream toppar_ligands.str
+
+set solv cubi
+set psfname @name_@solv
+set boxname box_@name
+set abg 90.
+set ipot 0
+set ionconc 0.15
+
+if todo eq build then
+
+!!! Section 1: Buildup System
+
+  open unit 21 read form name @wkdir/mdstarting/@name.pdb
+  set form pdb ! card or pdb
+  
+  !!!! Protein
+  set segm pro
+  set head nter
+  set tail cter
+
+!  !!!! DNA
+!  set segm dna
+!  set head 5ter
+!  set tail 3ter
+
+!  !!!! RNA
+!  set segm rna
+!  set head 5ter
+!  set tail 3ter
+
+  !!!! Ligand, ions, water  !!!!!!
+  !! set segid xwat
+  !! set segid sol
+  !! set segid ions
+  !! set segid lig
+  !! set head none
+  !! set tail none
+
+  set sid a
+  set segid @segm@sid
+  stream $CHM_INP/read_sequ.str
+  set sid b
+  set segid @segm@sid
+  stream $CHM_INP/read_sequ.str
+
+  stream @wkdir/patch_@name.str
+
+  label build_done
+  bomlev 0
+ 
+  write psf card name @wkdir/@name.psf
+  
+  stream $CHM_INP/define_domain.str
+  stream $CHM_INP/read_coor.str
+  
+  !!! write the atom index for restraints used in OpenMM
+  stream $CHM_INP/write_omm_restrs.str
+
+
+   !!!!!! <-----User defined restrain-minization strategy ----->!!!!!!!!!!!!!
+!  !!! special constraints before relaxing, usually for patching missing loop
+!  stream @wkdir/hard_cons-mini.str
+!  mini sd nstep 200 nprint 50
+!  mini abnr nstep 800 nprint 100
+!  cons harm force 0. sele all end
+
+!  !!! special restraints during free minimization, usually for distance match
+!  cons harm force 30. sele probb .or. nucbb end
+!  stream @wkdir/soft_restraints.str
+!  mini sd nstep 200 nprint 50
+!  mini abnr nstep 800 nprint 100
+   !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+  stream $CHM_INP/cons_mini_vac.str
+
+  write coor card name @wkdir/@name.crd
+  write coor pdb name @wkdir/@name.pdb
+  
+  stop
+
+endif
+
+
+if todo eq solv then
+
+  read psf card name @wkdir/@name.psf
+  read coor card name @wkdir/@name.crd
+  stream $CHM_INP/define_domain.str
+
+  stream $CHM_INP/build_box.str
+
+  write title name @wkdir/@boxname.str
+  * set solv @solv
+  * set abg  @abg
+  * set xsiz @xsiz
+  * set ysiz @ysiz
+  * set zsiz @zsiz
+
+  write psf card name @wkdir/@psfname.psf
+  * @psfname in @solv TIP3P of @xsiz @ysiz @zsiz
+  *
+  write coor card name @wkdir/@psfname.crd
+  write coor pdb name @wkdir/@psfname.pdb
+
+  stop
+
+endif
+
+
+if todo eq mini then
+
+!!! Section 2: Energy Minimization
+
+  stream @wkdir/@boxname.str
+  read psf card name @wkdir/@psfname.psf
+  read coor card name @wkdir/@psfname.crd
+
+  stream $CHM_INP/define_domain.str
+  stream $CHM_INP/read_cryst-nbonds.str
+  stream $CHM_INP/cons_mini_solv.str
+    
+  write coor card name @wkdir/@psfname.crd
+  * @name in @solv TIP3P of @xsiz @ysiz @zsiz
+  *
+  write coor pdb name @wkdir/@psfname.pdb
+  * @name in @solv TIP3P of @xsiz @ysiz @zsiz
+  *
+  
+  stop
+  
+endif
+
+
+if todo eq mutant then
+
+  open unit 21 read form name @wkdir/@name_mut-@mol.crd
+  set form card
+  
+  set nter ace
+  set cter ct3
+
+  if mol eq complex then
+    set segid proa
+    stream $CHM_INP/read_sequ.str
+  endif
+
+  set segid prob
+  stream $CHM_INP/read_sequ.str
+
+  stream patch_@name.str
+ 
+  bomlev 0
+ 
+  write psf card name @wkdir/mut/@mol.psf
+  
+  stream $CHM_INP/define_domain.str
+  stream $CHM_INP/read_coor.str
+  stream @wkdir/mutants.str
+  stream $CHM_INP/cons_mini_vac.str
+  
+  write coor card name @wkdir/mut/@mol.crd
+  write coor pdb name @wkdir/mut/@mol.pdb
+  
+  stop
+
+endif
+
+
