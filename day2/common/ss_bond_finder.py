@@ -164,46 +164,38 @@ def find_disulfide_bonds(cysteines: list) -> list[tuple]:
 
 def run(file_name: str):
 
-    # print("-----------------------------------------")
-    # print("        PDB Disulfide Bond Finder        ")
-    # print("Collect if SG-SG distance is within 1-3 Å")
-    # print("-----------------------------------------\n")
-    pdb_id = Path(file_name).stem.lower()
-    
+    pdb_id = Path(file_name).stem.lower()    
     if not file_name.endswith('.pdb'):
         raise ValueError('Input structure file must be a PDB file.')
 
     ss_count = get_ss_count_from_rcsb(pdb_id)    
-    with open(f'patch_{pdb_id}.str', 'w') as fout:
-        if ss_count == 0:
-            print(f"No disulfide bonds reported in RCSB for '{file_name}'.")
+    ss_patch_lines = []
+    if ss_count == 0:
+        print(f"No disulfide bonds reported in RCSB for '{file_name}'.")
+    else:
+        structure       = read_pdb_file(file_name)
+        cysteines       = get_cysteines(structure)
+        disulfide_bonds = find_disulfide_bonds(cysteines)
+
+        if disulfide_bonds:
+            for bond in disulfide_bonds:
+                info = (bond[0].atoms[0].seg_id, bond[0].res_seq,
+                        bond[1].atoms[0].seg_id, bond[1].res_seq,
+                        bond[2], bond[3])
+                ss_patch_lines.append(f"DISU {info[0]} {info[1]} {info[2]} {info[3]}")
+                print(f"* CYS {info[0]:3s} {info[1]:<6d} - CYS {info[2]:3s} {info[3]:<6d} "
+                    f"| Distance: {info[4]:.2f} Å | Angle: {info[5]:.2f}º")
+
+        if ss_count is not None:
+            if ss_count != len(disulfide_bonds):
+                print(f"Warning: Number of inferred bonds ({len(disulfide_bonds)}) does not match RCSB report ({ss_count}).")
+
+        # print("IMPORTANT NOTE: Pls verify the results carefully by comparing with original PDB header info SSBOND!!!\n"
+        #       "The residue id in your PDB file may differ from RCSB if you have made some preprocessing about reindex.\n"
+        #       "The criterion is loose, so if your PDB is an experimental structure, pls remove redundant bond(s) in patch.str based on SSBOND.\n")
         else:
-            structure       = read_pdb_file(file_name)
-            cysteines       = get_cysteines(structure)
-            disulfide_bonds = find_disulfide_bonds(cysteines)
-
-            if disulfide_bonds:
-            # print(f"Potential disulfide bonds found in '{file_name}': ")
-                for bond in disulfide_bonds:
-                    info = (bond[0].atoms[0].seg_id, bond[0].res_seq,
-                            bond[1].atoms[0].seg_id, bond[1].res_seq,
-                            bond[2], bond[3])
-                    fout.write(f"patch disu {info[0]} {info[1]} {info[2]} {info[3]}\n")
-                    print(f"* CYS {info[0]:3s} {info[1]:<6d} - CYS {info[2]:3s} {info[3]:<6d} "
-                        f"| Distance: {info[4]:.2f} Å | Angle: {info[5]:.2f}º")
-            print(f"\nResults saved in 'patch_{pdb_id}.str'.")
-
-            if ss_count is not None:
-                # print(f"\nNote: {ss_count} disulfide bond(s) reported in RCSB.")
-                if ss_count != len(disulfide_bonds):
-                    print(f"Warning: Number of inferred bonds ({len(disulfide_bonds)}) does not match RCSB report ({ss_count}).")
-
-            # print("IMPORTANT NOTE: Pls verify the results carefully by comparing with original PDB header info SSBOND!!!\n"
-            #       "The residue id in your PDB file may differ from RCSB if you have made some preprocessing about reindex.\n"
-            #       "The criterion is loose, so if your PDB is an experimental structure, pls remove redundant bond(s) in patch.str based on SSBOND.\n")
-            else:
-                print(f"Potential disulfide bonds NOT found in '{file_name}'.")
-        fout.write("return\n")
+            print(f"Potential disulfide bonds NOT found in '{file_name}'.")
+        return ss_patch_lines
 
 
 if __name__ == "__main__":
