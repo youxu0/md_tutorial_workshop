@@ -18,7 +18,7 @@ setup(){
 }
 
 
-pdb='4zqk'
+pdb='2ere'
 todo=setup
 solv=cubi 
 
@@ -29,8 +29,8 @@ if [ ! -d $wkdir/traj ] ; then mkdir -p  $wkdir/traj $wkdir/stat; fi
 
 if [ "$todo" == "setup" ]; then
   setup build
-#  setup solv
-#  setup mini
+  setup solv
+  setup mini
 fi
 
 

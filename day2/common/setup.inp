@@ -22,21 +22,6 @@ if todo eq build then
   open unit 21 read form name @wkdir/mdstarting/@name.pdb
   set form pdb ! card or pdb
   
-  !!!! Protein
-  set segm pro
-  set head nter
-  set tail cter
-
-!  !!!! DNA
-!  set segm dna
-!  set head 5ter
-!  set tail 3ter
-
-!  !!!! RNA
-!  set segm rna
-!  set head 5ter
-!  set tail 3ter
-
   !!!! Ligand, ions, water  !!!!!!
   !! set segid xwat
   !! set segid sol
@@ -45,12 +30,7 @@ if todo eq build then
   !! set head none
   !! set tail none
 
-  set sid a
-  set segid @segm@sid
-  stream $CHM_INP/read_sequ.str
-  set sid b
-  set segid @segm@sid
-  stream $CHM_INP/read_sequ.str
+  stream @wkdir/read_seg_@name.str
 
   stream @wkdir/patch_@name.str
 

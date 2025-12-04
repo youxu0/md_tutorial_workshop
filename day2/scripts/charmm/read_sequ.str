@@ -8,6 +8,7 @@ set autogen
 if segid eq xwat set autogen noangle nodihe
 if segid eq sol set autogen noangle nodihe
 if segid eq ions set autogen noangle nodihe
+if segid eq metl set autogen noangle nodihe
 
 bomlev -1
 calc ires1 = ?nres + 1

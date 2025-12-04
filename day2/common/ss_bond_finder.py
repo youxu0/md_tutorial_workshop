@@ -172,6 +172,7 @@ def run(file_name: str):
     ss_patch_lines = []
     if ss_count == 0:
         print(f"No disulfide bonds reported in RCSB for '{file_name}'.")
+        return []
     else:
         structure       = read_pdb_file(file_name)
         cysteines       = get_cysteines(structure)
