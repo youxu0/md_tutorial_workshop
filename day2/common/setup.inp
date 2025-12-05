@@ -22,14 +22,6 @@ if todo eq build then
   open unit 21 read form name @wkdir/mdstarting/@name.pdb
   set form pdb ! card or pdb
   
-  !!!! Ligand, ions, water  !!!!!!
-  !! set segid xwat
-  !! set segid sol
-  !! set segid ions
-  !! set segid lig
-  !! set head none
-  !! set tail none
-
   stream @wkdir/read_seg_@name.str
 
   stream @wkdir/patch_@name.str

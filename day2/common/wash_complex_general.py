@@ -259,7 +259,7 @@ class ComplexWasher:
         seg_info = defaultdict(list)
         if len(self.protein) > 0:
             patch_info = self.rename_aminoacids()
-            #### exclude the solven after proton assignment
+            #### exclude the solvent after proton assignment
             biomolecule = self.protein.select_atoms('protein')
             try:
                 chainids = biomolecule.segments.chainIDs
