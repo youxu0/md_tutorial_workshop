@@ -24,10 +24,10 @@ p2p = importlib.import_module("pdb2pqr.main")
 
 
 ###### User-defined variables ###########
-pdbs = {'5f4n': ['5uy', '5uz']} # {pdb: [ligs]}
-path = '/home/xu/projects/examples/md_tutorial/md_tutorial_workshop/day2'
-has_wat=False
-has_ion2=False
+pdbs = {'2ere': []} # {pdb: [ligs]}
+path = '/home/xu/projects/examples/md_tutorial/md_tutorial_workshop/day4'
+has_wat=True
+has_ion2=True
 offsets = {} #{'PROA': 17, 'PROB': 32}
 ############################
 

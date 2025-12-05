@@ -10,6 +10,6 @@
 
 ## corrections
 site-packages/pdb2pqr/config.py: adjusted repair limit from 0.1 to 0.2
-
+if you have unrecogized "water" word when running MDAnalysis, change 'water' to 'resname HOH'
 
 
