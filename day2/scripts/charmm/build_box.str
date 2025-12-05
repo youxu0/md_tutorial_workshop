@@ -1,5 +1,6 @@
 * build solvent box with neutral charge and specified ion strength
 * create the periodic boundary conditions
+* You Xu, 2022
 *
 
 coor orie sele all end

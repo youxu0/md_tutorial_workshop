@@ -1,0 +1,120 @@
+* READ PDB, MANIPULATE STRUCTURE IF NEEDED, AND GENERATE TOPOLOGY FILE
+*
+
+DIMENS CHSIZE 3000000 MAXRES 3000000
+
+set toppar ~/static_file/toppar 
+set input ../input
+
+! Read topology and parameter files
+BOMLEV -1
+stream @toppar/toppar.str
+BOMLEV 0
+
+if @system .eq. p then
+    set chaina pa
+    set chainb pb
+endif 
+
+if @system .eq. dp1 then
+    set chaina pa
+    set chainb pb
+endif
+
+if @system .eq. dp2 then
+    set chaina a
+    set chainb b
+endif
+
+if @system .eq. p2 then
+    set chaina a
+    set chainb b
+endif
+
+! Read coor of protein
+open read card unit 10 name @input/@chaina.crd
+read sequence coor card unit 10 resid
+generate A setup warn first ACE last CTER
+
+open read unit 10 card name @input/@chaina.crd
+read coor unit 10 card resid
+
+open read card unit 10 name @input/@chainb.crd
+read sequence coor card unit 10 resid
+generate B setup warn first ACE last CTER
+
+open read unit 10 card name @input/@chainb.crd
+read coor unit 10 card resid
+
+autogenerate off
+! Disulfide bonds
+patch disu A 324 A 339 setup warn
+patch disu A 359 A 369 setup warn
+patch disu B 324 B 339 setup warn
+patch disu B 359 B 369 setup warn
+
+autogenerate angles dihedrals
+
+! Phosphorylation
+if @system .eq. p then
+    patch THP1 A 940 setup warn
+    patch THP1 A 997 setup warn
+    
+    patch THP1 B 940 setup warn
+    patch THP1 B 997 setup warn
+    
+    autogenerate angles dihedrals
+endif
+
+if @system .eq. p2 then
+    patch THP1 A 940 setup warn
+    patch THP1 A 997 setup warn
+    
+    patch THP1 B 940 setup warn
+    patch THP1 B 997 setup warn
+     
+    autogenerate angles dihedrals
+endif
+    
+!Print heavy atoms with unknown coordinates
+coor print sele ( .not. INIT ) .and. ( .not. hydrogen ) end
+
+ic param
+ic build
+define LONEPAIR sele chem LPH end
+if ?nsel .gt. 0 coor shake sele LONEPAIR end
+prnlev 0
+hbuild sele hydr end
+prnlev 5
+
+! check if there are unknown coordinate
+define XXX sele .not. INIT show end
+if ?nsel .gt. 0 stop ! ABNORMAL TERMINATION: Undefined coordinates
+
+ENERGY
+
+open write unit 10 card name @input/@system_step1_pdbreader.psf
+write psf  unit 10 card
+
+open write card unit 10 name @input/@system_step1_pdbreader.crd
+write coor unit 10 card
+
+open write card unit 10 name @input/@system_step1_pdbreader.pdb
+write coor pdb  unit 10 official
+
+coor stat sele all end
+
+calc cgtot = int ( ?cgtot )
+
+open write unit 90 card name @input/@system_step1_pdbreader.str
+write title unit 90
+* set ncharge = @cgtot
+* set xmax = ?xmax
+* set ymax = ?ymax
+* set zmax = ?zmax
+* set xmin = ?xmin
+* set ymin = ?ymin
+* set zmin = ?zmin
+*
+
+stop

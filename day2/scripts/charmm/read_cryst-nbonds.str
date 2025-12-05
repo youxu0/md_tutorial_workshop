@@ -1,5 +1,6 @@
 * build the periodic boundary conditions from existed image transformation
 * setup the nonbonded methods and parameters
+* You Xu, 2022
 *
 
 open unit 10 read card name @wkdir/crystal_image.str

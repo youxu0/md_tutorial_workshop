@@ -1,0 +1,73 @@
+* READ PDB, MANIPULATE STRUCTURE IF NEEDED, AND GENERATE TOPOLOGY FILE
+*
+
+DIMENS CHSIZE 3000000 MAXRES 3000000
+
+set toppar ~/static_file/toppar 
+set input ../input
+
+! Read topology and parameter files
+BOMLEV -1
+stream @toppar/toppar.str
+BOMLEV 0
+
+open read unit 21 card name @input/@chain.pdb
+read sequence pdb unit 21
+generate @seg warn first NTER last CTER setup
+
+rewind unit 21
+read coor pdb offset -98 unit 21 name @input/@chain.pdb
+close unit 21
+
+ic fill preserve
+ic parameter
+ic build
+hbuild
+
+rename resname THR select segid @seg .AND. resid 940 end
+
+! So CHARMM won't complain about nonintegral net charge.
+bomb -1
+
+! Delete side chain atoms.
+delete atom select segid @seg .and. resid 940 .and. -
+ .not. (type n .or. type ca .or. type c .or. type o .or. type ha .or. type hn) end 
+
+! Store the mutated protein that lacks the mutated side chain
+open write card name temp.pdb unit 14
+write coordinates pdb select all end unit 14
+*Temporary 
+*
+close unit 14
+
+! Remove all memory from CHARMM of the protein
+delete atom select all end
+
+! Read in the protein (missing side chain atoms on the residue
+!  to be mutated and with this residue given the new name).
+open read card name temp.pdb unit 14
+read sequence pdb unit 14
+generate @seg setup 
+rewind unit 14
+
+read coordinate offset -98 pdb unit 14
+close unit 14
+
+! Adds the side chain atoms to mutated residue.
+ic fill preserve
+ic parameter
+ic build
+hbuild
+
+open write card name @input/new-@chain.pdb unit 14
+write coordinates pdb select all end unit 14
+*Coordinates of mutated protein. Residue 940 changed to THR
+*
+
+! Delete the temporary coordinates with this system command
+system "rm temp.pdb"
+
+open write unit 31 card name @input/@chain.crd
+write coor card unit 31
+!open write card unit 10 name @input/new-@chain.pdb
+!write coor pdb  unit 10 official

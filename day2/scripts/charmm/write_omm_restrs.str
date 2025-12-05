@@ -1,4 +1,5 @@
 * write the atom index for OpenMM
+* You Xu, 2022
 *
 
 !! write the atoms of posititon restraints
@@ -7,7 +8,7 @@ echu 101
 
 prnlev 2
 
-define groups sele probb end
+define groups sele probb .and. .not. hydr end
 set n ?nsel
 if @n ne 0 then
   set i 1
@@ -19,7 +20,7 @@ if @n ne 0 then
     if i le @n goto count_probb
 endif
 
-define groups sele nucbb end
+define groups sele nucbb .and. .not. hydr end
 set n ?nsel
 if @n ne 0 then
   set i 1
@@ -31,7 +32,7 @@ if @n ne 0 then
     if i le @n goto count_nucbb
 endif
 
-define groups sele prosc .and. .not. hydro end
+define groups sele prosc .and. .not. hydr end
 set n ?nsel
 if @n ne 0 then
   set i 1
@@ -43,7 +44,7 @@ if @n ne 0 then
     if i le @n goto count_prosc
 endif
 
-define groups sele nucbs .and. .not. hydro end
+define groups sele nucbs .and. .not. hydr end
 set n ?nsel
 if @n ne 0 then
   set i 1

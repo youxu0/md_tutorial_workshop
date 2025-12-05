@@ -1,4 +1,5 @@
 * read sequence and setup topology from a crd/pdb file
+* You Xu, 2022
 *
 
 if form eq card set coor coor resi
