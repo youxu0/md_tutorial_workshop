@@ -1,0 +1,74 @@
+{% set name = "openmm-traceback-integrators" %}
+{% set version = "0.0.8" %}
+
+
+package:
+  name: {{ name|lower }}
+  version: {{ version }}
+
+source:
+  path: ../
+  patches:
+    - cuda_platform.patch
+
+  
+build:
+  number: 1
+  string: "py{{ py_version }}_omm{{ omm_version }}_{{ PKG_BUILDNUM }}" 
+  skip: True  # [not linux]
+  missing_dso_whitelist:
+    - "*/libcuda.*"    # [linux64 or ppc64le]
+
+requirements:
+  build:
+    - python {{ py_version }}
+    - {{ compiler('c') }} 11.4
+    - {{ compiler('cxx') }} 11.4
+    - cuda-nvcc # [linux64]
+    - cuda-libraries-dev # [linux64]
+    - sysroot_linux-64 2.17
+    - cython
+    - swig
+    - cmake
+    - make
+    - doxygen
+    - openmm {{ omm_version }}
+    
+  host:
+    - python {{ py_version }}
+    - openmm {{ omm_version }}
+    
+  run: 
+    - python {{ py_version }}
+    - openmm {{ omm_version }}
+
+test:
+  commands:
+    - python -m openmm.testInstallation
+    - python -c "import OpenMMTracebackIntegrators; print(OpenMMTracebackIntegrators.__version__)"
+    - test -f $PREFIX/lib/libOpenMM.so
+    - test -f $PREFIX/lib/libOpenMMTracebackIntegrators.so
+    - test -f $PREFIX/lib/plugins/libOpenMMLangevinMiddleIntegratorCUDA.so
+    - test -f $PREFIX/lib/plugins/libOpenMMLangevinMiddleIntegratorReference.so
+
+
+
+about:
+  home: https://github.com/dingy18/openmm_alchem_coulomb
+  summary: 'OpenMM Traceback Integrators. Save the simulation frames before it crashed.'
+  license: LGPL-3.0-or-later
+  license_family: LGPL
+  description: |
+    OpenMM is a toolkit for molecular simulation. It can be used either as a
+    stand-alone application for running simulations, or as a library you call
+    from your own code. It provides a combination of extreme flexibility
+    (through custom forces and integrators), openness, and high performance
+    (especially on recent GPUs) that make it truly unique among simulation
+    codes. OpenMM is MIT licensed with some LGPL portions (CUDA and OpenCL
+    platforms).
+  doc_url: http://docs.openmm.org
+  dev_url: https://github.com/dingye18/openmm_alchem_coulomb.git
+
+extra:
+  recipe-maintainers:
+    - dingye18

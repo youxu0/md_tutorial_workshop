@@ -1,0 +1,48 @@
+diff --git a/traceback_integrators/langevin_middle_integrator/CMakeLists.txt b/traceback_integrators/langevin_middle_integrator/CMakeLists.txt
+index 569d64f..cc95e5a 100644
+--- a/traceback_integrators/langevin_middle_integrator/CMakeLists.txt
++++ b/traceback_integrators/langevin_middle_integrator/CMakeLists.txt
+@@ -101,20 +101,20 @@ ENDIF(BUILD_TESTING)
+ ADD_SUBDIRECTORY(platforms/reference)
+ 
+ FIND_PACKAGE(CUDAToolkit QUIET)
+-IF(CUDAToolkit_FOUND)
+-    SET(PLUGIN_BUILD_CUDA_LIB ON CACHE BOOL "Build implementation for CUDA")
+-    MESSAGE(STATUS "CUDA found: ${CUDAToolkit_VERSION}")
+-ELSE(CUDAToolkit_FOUND)
+-    SET(PLUGIN_BUILD_CUDA_LIB OFF CACHE BOOL "Build implementation for CUDA")
+-    MESSAGE(STATUS "CUDA not found: Disabling CUDA implementation.")
+-ENDIF(CUDAToolkit_FOUND)
+-IF(PLUGIN_BUILD_CUDA_LIB)
++#IF(CUDAToolkit_FOUND)
++#    SET(PLUGIN_BUILD_CUDA_LIB ON CACHE BOOL "Build implementation for CUDA")
++#    MESSAGE(STATUS "CUDA found: ${CUDAToolkit_VERSION}")
++#ELSE(CUDAToolkit_FOUND)
++#    SET(PLUGIN_BUILD_CUDA_LIB OFF CACHE BOOL "Build implementation for CUDA")
++#    MESSAGE(STATUS "CUDA not found: Disabling CUDA implementation.")
++#ENDIF(CUDAToolkit_FOUND)
++#IF(PLUGIN_BUILD_CUDA_LIB)
+     ADD_SUBDIRECTORY(platforms/cuda)
+-ENDIF(PLUGIN_BUILD_CUDA_LIB)
++#ENDIF(PLUGIN_BUILD_CUDA_LIB)
+ 
+-IF(PLUGIN_BUILD_OPENCL_LIB OR PLUGIN_BUILD_CUDA_LIB)
++#IF(PLUGIN_BUILD_OPENCL_LIB OR PLUGIN_BUILD_CUDA_LIB)
+     ADD_SUBDIRECTORY(platforms/common)
+-ENDIF()
++#ENDIF()
+ 
+ # Build the Python API
+ FIND_PROGRAM(PYTHON_EXECUTABLE python)
+diff --git a/traceback_integrators/langevin_middle_integrator/platforms/cuda/CMakeLists.txt b/traceback_integrators/langevin_middle_integrator/platforms/cuda/CMakeLists.txt
+index 880b339..275c44d 100644
+--- a/traceback_integrators/langevin_middle_integrator/platforms/cuda/CMakeLists.txt
++++ b/traceback_integrators/langevin_middle_integrator/platforms/cuda/CMakeLists.txt
+@@ -90,4 +90,4 @@ ENDIF (APPLE)
+ 
+ INSTALL(TARGETS ${SHARED_TARGET} DESTINATION ${CMAKE_INSTALL_PREFIX}/lib/plugins)
+ 
+-SUBDIRS (tests)
+\ No newline at end of file
++#SUBDIRS (tests)
+\ No newline at end of file
