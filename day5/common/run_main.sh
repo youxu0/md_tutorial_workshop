@@ -38,8 +38,8 @@ if [ ! -d $wkdir/traj ] ; then mkdir -p  $wkdir/traj $wkdir/stat; fi
 
 
     if [ "$todo" == "analys" ]; then
-     dcd2pdb gettraj 1 2 PROA $nstep $nstdcd
-#      analysis dipole
+#      dcd2pdb gettraj 1 2 PROA $nstep $nstdcd
+     analysis dipole
 #      analysis n1n3
     fi
 

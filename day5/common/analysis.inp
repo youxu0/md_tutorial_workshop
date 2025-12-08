@@ -37,8 +37,8 @@ if todo eq dipole then
     set ntai @nta0
     set ntbi @ntb9
     label ent_dipo
-      enter d1@ntai dipo oxyz sele segi rnaa .and. resi @ntai .and. nucbs show end
-      enter d2@ntbi dipo oxyz sele segi rnab .and. resi @ntbi .and. nucbs show end
+      enter d1@ntai dipo sele segi rnaa .and. resi @ntai .and. nucbs show end
+      enter d2@ntbi dipo sele segi rnab .and. resi @ntbi .and. nucbs show end
       incr ntai
       decr ntbi
       if ntai le @nta9 goto ent_dipo
