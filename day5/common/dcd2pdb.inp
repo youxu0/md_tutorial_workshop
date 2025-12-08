@@ -1,0 +1,122 @@
+* manipulate the dcd trajecties, including removing water, extracting pdb/crd, coor rmsd etc.
+* You Xu 2022/12
+*
+ioformat extended
+
+stream forcefields.str
+!stream toppar_ligands.str
+
+set psfname @name_@solv
+stream @wkdir/box_@name.str
+set traj @wkdir/traj
+set stat @wkdir/stat
+if f ge 1 calc n = @f - @i + 1
+set nstep @nstep
+calc skip = @nstdcd
+calc begin = @skip
+calc stop = @nstep * @n
+
+if todo eq getave then
+  read psf card name @wkdir/@name.psf
+  read coor card name @wkdir/@name.crd
+  stream $CHM_INP/define_domain.str
+else
+  read psf card name @wkdir/@psfname.psf
+  read coor card name @wkdir/@psfname.crd
+  stream $CHM_INP/define_domain.str
+  stream $CHM_INP/read_cryst-nbonds.str
+endif
+
+coor copy comp
+
+!stream $CHM_INP/read_cryst-nbonds.str
+
+set u 30
+
+!! extract the solute without solvent in the trajectories and compute rmsd
+if todo eq gettraj then
+  label readtraj
+    open unit @u read file name @traj/@psfname_@i.dcd
+    incr i
+    incr u
+    if i le @f goto readtraj
+
+  open unit 201 write unform name @traj/@name.dcd
+
+  ! water will be removed  
+  prnlev 2
+  merge firstu 30 nunit @n output 201 sele solute end begin @begin skip @skip stop @stop - 
+     orient sele segi @segi end recent
+  prnlev 5
+
+  bomlev -1
+  delete atom sele .not. solute end
+  bomlev 0
+  stream $CHM_INP/define_domain.str
+  
+  open unit 211 read unform name @traj/@name.dcd
+
+    correl maxtime 5000000 maxseries 100
+      enter v1 rms
+      traj firstu 211 nunit 1 sele segi proa .and. .not. hydr end orient sele backbone end
+      open unit 11 write form name @stat/rmsd_@name_proa.dat
+      enter v2 rms
+      traj firstu 211 nunit 1 sele segi prob .and. .not. hydr end orient sele backbone end
+      open unit 12 write form name @stat/rmsd_@name_prob.dat
+      write v1 dumb time unit 11
+      write v2 dumb time unit 12
+    end
+   
+   stop
+endif
+
+if todo eq onecrd then
+  set s 10
+  open unit 211 read unform name @traj/@psfname.cor
+  read coor file ifile @s unit 211
+  write coor pdb name  @wkdir/@psfname_eq.pdb
+  write coor card name @wkdir/@psfname_eq.crd
+endif
+
+!! recenter the solute with solvent box in the trajectories
+if todo eq recenter then
+  label readrecen
+    open unit @u read file name @traj/@psfname_@i.dcd
+    incr i
+    incr u
+    if i le @f goto readrecen
+  open unit 201 write unform name @traj/@psfname.dcd
+  ! water will be kept while recenter the solute
+  prnlev 0
+  merge firstu 30 nunit @n output 201 sele all end begin @begin skip @skip stop @stop - 
+     orient recenter sele segi @segi end
+  prnlev 5
+endif
+
+!! extract average structure of a trajectory
+if todo eq getave then
+    open unit 211 read unform name @traj/@name..dcd
+    coor dyna firstu 211 nunit 1
+    cons harm force 999. sele probb end
+    cons harm force 10. sele prosc .and. .not. hydr end
+    mini sd nstep 50
+    mini abnr nstep 100
+    coor orie rms sele segi proa .and. .not. hydr end
+    coor orie rms sele segi prob .and. .not. hydr end
+    cons harm force 0. sele all end
+    cons harm force 50. sele probb end
+    cons harm force 2. sele prosc .and. .not. hydr end
+    mini sd nstep 100
+    mini abnr nstep 200
+    coor orie rms sele segi proa .and. .not. hydr end
+    coor orie rms sele segi prob .and. .not. hydr end
+    cons harm force 0. sele all end
+    cons harm force 5. sele probb end
+    mini sd nstep 200
+    mini abnr nstep 400
+    coor orie rms sele segi proa .and. .not. hydr end
+
+    write coor pdb name @stat/@{name}_ave.pdb
+    write coor card name @stat/@{name}_ave.crd
+endif
+

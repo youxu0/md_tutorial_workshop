@@ -15,8 +15,6 @@
 if [ "$1" == "submitMD" ]; then
   psfname=${2}_$4
   wkdir=$3
-  wkbase=$(basename "$wkdir")
-  sed "s/WKBASE/$wkbase/" omm_restraints.prototype.py > omm_restraints.py
 
   module purge
   module load anaconda/anaconda3

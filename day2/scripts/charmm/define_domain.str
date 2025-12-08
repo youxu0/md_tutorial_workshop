@@ -2,6 +2,11 @@
 * You Xu, 2022
 *
 
+!!! Note !!!
+!!! solute includes crystal water and coordinate metal
+!!! complex includes only biomolecule and ligands
+!!!!!!!!!!!!
+
 define membrane sele segi memb end
 define solute sele .not. (segi sol .or. segi ions .or. membrane) end
 define complex sele solute .and. .not. (segi metl .or. segi xwat) end

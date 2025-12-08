@@ -1,0 +1,99 @@
+* An illustration of using CORREL to cluster structures based on
+* selected backbone dihedral angles
+* You Xu 2022/12
+* Usage: runchm analysis name= wkdir= solv= todo=
+*
+ioform exten
+
+
+stream forcefields.str
+!stream toppar_ligands.str
+
+set psfname @name_@solv
+stream @wkdir/box_@name.str
+set traj @wkdir/traj
+set stat @wkdir/stat
+
+
+read psf card name @wkdir/@name.psf
+read coor card name @wkdir/@name.crd
+stream $CHM_INP/define_domain.str
+
+
+set nta0 1
+set ntb9 28
+set len 14
+calc nta9 = @nta0 + @len - 1
+calc ntb0 = @ntb9 - @len + 1
+
+coor copy comp
+
+if todo eq dipole then
+  calc vlen = @len * 3
+  open unit 41 write form name @stat/dipo1_rnaa.dat
+  open unit 42 write form name @stat/dipo2_rnab.dat
+  open unit 211 read unform name @traj/@name.dcd
+  correl maxseries 500 maxtime 10000000 maxatoms 2000
+    set ntai @nta0
+    set ntbi @ntb9
+    label ent_dipo
+      enter d1@ntai dipo oxyz sele segi rnaa .and. resi @ntai .and. nucbs show end
+      enter d2@ntbi dipo oxyz sele segi rnab .and. resi @ntbi .and. nucbs show end
+      incr ntai
+      decr ntbi
+      if ntai le @nta9 goto ent_dipo
+    traj firstu 211 nunit 1
+    
+    set ntai @nta0
+    set ntbi @ntb9
+    label mant_dipo
+      mantaime d1@ntai aver ?nfile
+      mantaime d2@ntbi aver ?nfile
+      incr ntai
+      decr ntbi
+      if ntai le @nta9 goto mant_dipo
+    
+    edit d1@nta0 veccod @vlen
+    write d1@nta0 dumb time unit 41
+    edit d2@ntb9 veccod @vlen
+    write d2@ntb9 dumb time unit 42
+  end
+endif
+
+if todo eq n1n3 then
+  open unit 41 write form name @stat/hbond-n1n3_@name.dat
+  open unit 211 read unform name @traj/@name.dcd
+  define puwc sele (resn ade .or. resn gua ) .and. ( type n1 ) show end
+  define pywc sele (resn thy .or. resn cyt .or. resn ura) .and. ( type n3 ) show end
+  define wc sele puwc .or. pywc show end
+  longline
+  if sym eq no then
+    incr nt0    ! in asymmetric sequence, the 1st nt is not paired
+    decr len
+  endif
+  correl maxseries 500 maxtime 10000000 maxatoms 2000
+  set ntai @nta0
+  set ntbf @ntb9
+  label ent_wcbp
+    enter d@ntai dist sele ( atom rnaa @ntai * .or. atom rnab @ntbf * ) .and. wc show end
+    decr ntbf by 1
+    incr ntai by 1
+    if ntbf ge @ntb0 goto ent_wcbp
+  
+  traj first 211 nunit 1
+  
+  ! now turn this into a state indicator
+  set ntai @nta0
+  label mant_wcbp
+    mantaime d@ntai stat 0.0 3.5
+!    mantaime d@ntai mult @ntai
+    incr ntai by 1
+    if ntai le @nta9 goto mant_wcbp
+  
+  edit d@nta0 veccod @len
+  write d@nta0 unit 41 dumb time
+
+  end
+endif
+
+stop
