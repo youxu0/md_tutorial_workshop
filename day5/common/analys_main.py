@@ -1,11 +1,19 @@
 #!/usr/bin/env python
 
+''' 
+analys_main.py
+Basic tools to analyse the MD trajectory
+dependencies:
+MDAnalysis, numpy, pandas
+You Xu, updated in Dec 2025
+'''
+
+
 import pickle, json
 from pathlib import Path
 import numpy as np
 import pandas as pd
 from collections import defaultdict
-import matplotlib.pyplot as plt
 import MDAnalysis as mda
 from MDAnalysis.analysis import rms, distances, align # hbonds
 from MDAnalysis.lib.distances import calc_bonds, calc_angles, calc_dihedrals
@@ -296,7 +304,7 @@ class ComplexAnalyzer:
         dfs = pd.concat([pd.read_csv(f'{file_stem}{i+1}/{csvfile}', index_col=0) for i in range(rep)])
         df_stat = dfs.groupby(dfs.index).agg(['mean', 'std'])
         df_stat.columns = ['Occ_mean', 'Occ_std']
-        df_stat.index = ['H69_ND1', 'H69_NE2', 'L50_O', 'A51_O', 'C108_N2/C3', 'C108_C4', 'C108_C9', 'C108_O2', 'C108_O11', 'C108_O12', 'C108_F1']
+        # df_stat.index = ['H69_ND1', 'H69_NE2', 'L50_O', 'A51_O', 'C108_N2/C3', 'C108_C4', 'C108_C9', 'C108_O2', 'C108_O11', 'C108_O12', 'C108_F1']
         df_stat.to_csv(f'{self.sumpath}/water-counts_{tag}.csv')
             
 
