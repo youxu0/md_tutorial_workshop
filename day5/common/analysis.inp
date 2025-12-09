@@ -28,6 +28,23 @@ calc ntb0 = @ntb9 - @len + 1
 
 coor copy comp
 
+
+if todo eq rmsf then
+
+  open unit 211 read unform name @traj/@name.dcd
+
+  !prnlev 1
+  coor dyna firstu 211 nunit 1 -
+       sele (segi proa .or. segi prob) .and. .not. hydr end orient select backbone end
+  prnlev 5
+  set R1 1
+  open unit 21 write form name @stat/rmsf-all.dat
+  stream $CHM_INP/rmsf-residue.str
+
+stop
+endif
+
+
 if todo eq dipole then
   calc vlen = @len * 3
   open unit 41 write form name @stat/dipo1_rnaa.dat
@@ -58,6 +75,8 @@ if todo eq dipole then
     edit d2@ntb9 veccod @vlen
     write d2@ntb9 dumb time unit 42
   end
+
+  stop
 endif
 
 if todo eq n1n3 then
@@ -94,6 +113,7 @@ if todo eq n1n3 then
   write d@nta0 unit 41 dumb time
 
   end
+
+  stop
 endif
 
-stop

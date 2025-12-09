@@ -113,6 +113,9 @@ class ComplexAnalyzer:
         df.to_csv(f'{self.datpath}/rmsd{ext}.csv')
     
     def calc_rmsf(self, ext=''):
+        ref = align.AverageStructure(self.u, ref=None, select="protein and name CA", groupselections=["protein"]).run()
+        ref = ref.universe
+        align.AlignTraj(self.u, ref, select="protein and name CA", in_memory=True).run()
         for i, rg in enumerate((self.g1, self.g2)):
             csvfile = f'{self.datpath}/rmsf{ext}_{self.segids[i][0].lower()}.csv'
             rmsfs = rms.RMSF(rg.select_atoms('backbone')).run()
@@ -330,7 +333,12 @@ def _string_geom(atom_sel: list[str]):
         return measure_type, label, names
 
 
-                     
+if __name__ == "__main__":
+    psf = f'/home/xu/projects/examples/md_tutorial/md_tutorial_workshop/day5/4zqk/4zqk.psf'
+    dcd = f'/home/xu/projects/examples/md_tutorial/md_tutorial_workshop/day5/4zqk/traj/4zqk.dcd'
+    analyzer = ComplexAnalyzer(psf, dcd)
+    analyzer.calc_rmsf()
+
                                         
 
 
