@@ -26,7 +26,6 @@ Next step is to run DSSR extensively and it needs some time to be finished:
 ```
 Finally, use python script to extract bacbone torsion angle, basepair parameters, step basepair parameters, helical basepair geometry to give the histograms and consequent distributions figures:
 ```bash
-mkdir
 python phase_angle_distribution.py --root ../all_jsons --title "$ sugar phase angle distribution" --output "../figure/sugar_phase_angle.pdf"
 python backbone_distributions.py --root ../all_jsons --output "../figure/backbone_distribution.pdf"
 python basepair_geometry.py --root ../all_jsons --skip-end-pairs 1 --bins 20 --output "../figure"
