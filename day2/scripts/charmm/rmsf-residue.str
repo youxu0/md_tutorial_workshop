@@ -2,6 +2,7 @@
 *PURPOSE: average atomic RMS fluctuations (around average structure from trajectory)
 *         per residue for protein non hydrogen atoms
 *AUTHOR: Lennart Nilsson, Karolinska Institutet (October 8, 2003)
+*Updated by You Xu, Westlake University, Dec 2025
 *
 !ASSUMPTIONS:
 ! Only the relevant segment is present (no solvent, ions,...)
@@ -39,8 +40,7 @@
 !open unit 21 write form name rmsf.dat
 !stream rmsf-residue.str
 
-define heavy sele .not. hydrogen end
-define backbone  sele heavy .and.  (type N .or. type c .or. type ca .or. type o ) end
+
 ! save main coordinates
 scalar sca3 = x 
 scalar sca4 = y
@@ -49,50 +49,38 @@ scalar sca6 = wmain
 
 ! average per residue, all atoms
 scalar x = wmain
-scalar x aver byres sele heavy end  !!! changed from 'all', yxu
+scalar x aver byres sele heavy end
 ! average per residue, backbone atoms
 scalar y = wmain
-scalar y aver byres sele backbone end 
+scalar y aver byres sele backbone .and. heavy end
 ! average per residue, sidchain atoms
 scalar z = wmain
-scalar z aver byres - 
-  sele heavy .and. .not. backbone end 
+scalar z aver byres sele sidechain .and. heavy end
 
 
 ! now print it out
 bomlev -1
 set i 1
-set n @r1
 write title unit 21
-*   #IRES      RMSF_ALL   RMSF_BB       RMSF_SC
+*#SEGID RESN RESID RMSF_ALL RMSF_BB RMSF_SC
 *
-label LOOP
-coor stat sele ires @i .and. type CA end
-format (F12.4)
-set rall ?xave
-incr rall by 0.0 ! trick to get the format applied to the variable
-trim rall to 12
-set rback ?yave
-incr rback by 0.0
-trim rback to 12
+label rmsf_loop
+  coor stat sele ires @i .and. backbone .and. heavy end
+  set rall ?xave
+  set rback ?yave
+  set segid ?selsegi
+  set resn ?selresn
+  set resids ?selresi
 
-coor stat sele ires @i .and. type CB end 
-set rside ?zave
-if ?NSEL eq 0 set rside 0.0
-incr rside by 0.0
-trim rside to 12
-set r @n
-format (I6)
-incr r by 0.0
-trim r to 6
-write title unit 21
-* @r @rall @rback  @rside
-*
-incr n by 1
-incr i by 1
-if i le ?NRES goto loop
+  coor stat sele ires @i .and. sidechain .and. heavy end
+  set rside ?zave
+  if ?NSEL eq 0 set rside 0.0
+  write title unit 21
+  * @segid @resn @resids @rall @rback  @rside
+  *
+  incr i by 1
+  if i le ?NRES goto rmsf_loop
 
-format ! best to reset to default ....
 ! restore main coordinates
 scalar x = sca3
 scalar y = sca4
