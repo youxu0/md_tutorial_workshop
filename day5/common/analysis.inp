@@ -33,11 +33,10 @@ if todo eq rmsf then
 
   open unit 211 read unform name @traj/@name.dcd
 
-  !prnlev 1
+  prnlev 1
   coor dyna firstu 211 nunit 1 -
-       sele (segi proa .or. segi prob) .and. .not. hydr end orient select backbone end
+       sele heavy end orient sele backbone .and. heavy end
   prnlev 5
-  set R1 1
   open unit 21 write form name @stat/rmsf-all.dat
   stream $CHM_INP/rmsf-residue.str
 

@@ -26,7 +26,7 @@ analysis(){
 }
 
 
-name='4zqk'
+name='1rna'
 todo=analys
 solv=cubi 
 
