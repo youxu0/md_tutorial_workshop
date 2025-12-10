@@ -30,9 +30,7 @@ coor copy comp
 
 
 if todo eq rmsf then
-
   open unit 211 read unform name @traj/@name.dcd
-
   prnlev 1
   coor dyna firstu 211 nunit 1 -
        sele heavy end orient sele backbone .and. heavy end

@@ -37,7 +37,7 @@ set u 30
 if todo eq gettraj then
   label readtraj
     open unit @u read file name @traj/@psfname_@i.dcd
-    cr i
+    incr i
     incr u
     if i le @f goto readtraj
 
@@ -57,14 +57,20 @@ if todo eq gettraj then
   open unit 211 read unform name @traj/@name.dcd
 
     correl maxtime 5000000 maxseries 100
-      enter v1 rms
-      traj firstu 211 nunit 1 sele segi rnaa .and. .not. hydr end orient sele backbone end
-      open unit 11 write form name @stat/rmsd_@name_rnaa.dat
-      enter v2 rms
-      traj firstu 211 nunit 1 sele segi rnab .and. .not. hydr end orient sele backbone end
-      open unit 12 write form name @stat/rmsd_@name_rnab.dat
-      write v1 dumb time unit 11
-      write v2 dumb time unit 12
+      enter v11 rms
+      enter v12 gyra
+      traj firstu 211 nunit 1 sele segi proa .and. .not. hydr end orient sele backbone end
+      open unit 11 write form name @stat/rmsd_@name_proa.dat
+      open unit 12 write form name @stat/rad-gyra_@name_proa.dat
+      enter v21 rms
+      enter v22 gyra
+      traj firstu 211 nunit 1 sele segi prob .and. .not. hydr end orient sele backbone end
+      open unit 21 write form name @stat/rmsd_@name_prob.dat
+      open unit 22 write form name @stat/rad-gyra_@name_prob.dat
+      write v11 dumb time unit 11
+      write v12 dumb time unit 12
+      write v21 dumb time unit 21
+      write v22 dumb time unit 22
     end
    
    stop

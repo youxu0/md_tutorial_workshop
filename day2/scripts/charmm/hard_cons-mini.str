@@ -1,0 +1,9 @@
+* mildly mininize the patched residues
+* You Xu, 2022
+* 
+
+cons harm force 9999999. sele .not. (solute .and. (resi 43:50 .or. resi 18:21) .or. hydr) end
+mini sd nstep 100
+mini abnr nstep 100
+
+return

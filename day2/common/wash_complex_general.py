@@ -216,7 +216,7 @@ class ComplexWasher:
                         fout.write(f'patch {p}\n')
             fout.write('return\n')
             
-    def write_seg_info(self, seg_info: dict[list]):
+    def write_seg_for_read(self, seg_info: dict[list]):
         '''
         Write segment information being read by CHARMM into a stream file
         '''
@@ -238,7 +238,15 @@ class ComplexWasher:
                 else:
                     fout.write(f'set segid {s}\n')
                     fout.write(f'stream $CHM_INP/read_sequ.str\n')
-            fout.write('return\n')        
+            fout.write('return\n')
+            
+    def write_seg_for_dcd(self, seg_info: dict[list]):
+        seg = max(self.u.segments, key=lambda s: len(s.atoms))
+        major_seg = seg.segid
+        with open(f'{self.path}/read_dcd-seg_{self.pdb_name}.str', 'w') as fout:
+            for s, ii in seg_info.items():
+                if s not in ['IONS', 'SOL', 'MEMB', 'XWAT']
+        
             
     def renumber_resids(self, offsets: dict=None):
         '''
@@ -321,7 +329,7 @@ class ComplexWasher:
         complex.atoms.write(self.pdb_out)
         patch_info.extend(ss_bond_finder.run(self.pdb_out))
         self.write_aa_patch(patch_info)
-        self.write_seg_info(seg_info)
+        self.write_seg_for_read(seg_info)
 
 
 if __name__ == "__main__":
