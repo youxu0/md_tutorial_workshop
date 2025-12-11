@@ -6,7 +6,8 @@ ioformat extended
 
 ! read the force field files here
 stream forcefields.str
-stream toppar_ligands.str
+!stream toppar_ligands.str
+stream ~/toppar/toppar_all36_na_l_nucleotides.str
 
 set solv cubi
 set psfname @name_@solv
