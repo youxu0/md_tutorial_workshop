@@ -24,10 +24,10 @@ p2p = importlib.import_module("pdb2pqr.main")
 
 
 ###### User-defined variables ###########
-pdbs = {'4wb2': []} # {pdb: [ligs]}
+pdbs = {'4zqk': []} # {pdb: [ligs]}
 path = '/home/xu/projects/examples/md_tutorial/md_tutorial_workshop/day2'
 has_wat=False
-has_ion2=True
+has_ion2=False
 offsets = {} #{'PROA': 17, 'PROB': 32}
 ############################
 
@@ -103,30 +103,27 @@ class ComplexWasher:
         self.protein = None
         self.nucleic = None
         self._make_dir(path)
-        self._protonation()
+        self._protonate()
         
     def _make_dir(self, path):
         Path(f'{path}/mdstarting').mkdir(parents=True, exist_ok=True)
         Path(f'{path}/tmp').mkdir(parents=True, exist_ok=True)
         
-    def _protonation(self):
+    def _protonate(self):
         '''
         Identify protonation for protein residues
         '''
         pdb_inp = f'{self.path}/exp/{self.pdb_name}.pdb'                
         self.u = mda.Universe(pdb_inp)
-        self.protein = self.u.select_atoms('protein')
+        self.protein = self.u.select_atoms('protein or water')
         nt = ' '.join(nucleotide_names.keys())
         self.nucleic = self.u.select_atoms(f'resname {nt}')
-        water = self.u.select_atoms('water')
         ions = self.u.select_atoms('resname NA CL K MG ZN CA')
-        if self.protein.n_atoms > 0:
+        if self.protein.select_atoms('protein').n_atoms > 0:
             prot_in = f'{self.path}/tmp/protein.pdb'
             pqr1 = f'{self.path}/tmp/{self.pdb_name}.pqr'
             pqr2 = f'{self.path}/tmp/{self.pdb_name}_form.pqr'
-            if water:
-                protein = self.protein + water
-            protein.atoms.write(prot_in)
+            self.protein.atoms.write(prot_in)
             run_pdb2pqr(prot_in, pqr1)
             with open(pqr1, 'r') as fin, open(pqr2, "w") as fout:
                 for line in fin:
@@ -153,6 +150,7 @@ class ComplexWasher:
                 print(f"Warning: Unknown nucleotide residue {res.resname} at residue {res.resid}")
         for atom in self.u.atoms:
             atom.record_type = 'ATOM'
+                
             
     def find_zinc_finger(self, res: mda.ResidueGroup) -> mda.AtomGroup:
         '''
@@ -228,6 +226,8 @@ class ComplexWasher:
     def write_seg_for_read(self, seg_info: dict[list]):
         '''
         Write segment information being read by CHARMM into a stream file
+        Args:
+            seg_info: dict[list], information of segments
         '''
         with open(f'{self.path}/read_seg_{self.pdb_name}.str', 'w') as fout:
             for s, ii in seg_info.items():
@@ -249,25 +249,25 @@ class ComplexWasher:
                     fout.write(f'stream $CHM_INP/read_sequ.str\n')
             fout.write('return\n')
             
-    def write_seg_for_dcd(self, seg_info: dict[list]):
-        seg = max(self.u.segments, key=lambda s: len(s.atoms))
+    def write_seg_for_dcd(self, complex: mda.Universe):
+        '''
+        Information of segments and timeseries for dcd merge and analysis
+        Write into a CHARMM stream file
+        Args:
+            complex: mda.Universe, full molecule after washing
+        '''
+        variables = ['rms', 'gyra']
+        seg = max(complex.segments, key=lambda s: len(s.atoms))
         major = seg.segid
-        with open(f'{self.path}/read_dcd-seg_{self.pdb_name}.str', 'w') as fout:
-            for s, ii in seg_info.items():
-                if s not in ['IONS', 'SOL', 'MEMB', 'XWAT']:
-                    fout.write(f'set u1 10\n')
-                    fout.write(f'set u2 11\n')
-                    fout.write(f'enter v@u1 rms\n')
-                    fout.write(f'enter v@u2 gyra\n')
-                    fout.write(f'traj firstu 211 nunit 1 sele segi {s.lower()} .and. heavy end orient sele backbone end\n')
-                    fout.write(f'open unit @u1 write form name @stat/rmsd_@name_{s.lower()}.dat\n')
-                    fout.write(f'open unit @u2 write form name @stat/rad-gyra_@name_{s.lower()}.dat\n')
-                    fout.write(f'write v@u1 dumb time unit @u1\n')
-                    fout.write(f'write v@u2 dumb time unit @u2\n')
-                    fout.write(f'incr u1\n')
-                    fout.write(f'incr u2\n')
-                    
-        
+        bio_segs = [seg.segid for seg in complex.segments if seg.segid not in ['IONS', 'SOL', 'MEMB', 'XWAT']]
+        with open(f'{self.path}/dcd_seg_{self.pdb_name}.str', 'w') as fout:
+            fout.write(f'set major {major}\n')
+            for i, v in enumerate(variables):
+                fout.write(f'set v{i+1} {v}\n')
+            fout.write(f'set nv {len(variables)}\n')
+            for i, s in enumerate(bio_segs):
+                fout.write(f'set seg{i+1} {s}\n')
+            fout.write(f'set ns {len(bio_segs)}\n')                        
             
     def renumber_resids(self, offsets: dict=None):
         '''
@@ -305,7 +305,6 @@ class ComplexWasher:
                 nuc_type = get_nucleotide_type(first_resname)
                 seg.segid = f'{nuc_type}{chainID[i]}'
                 seg_info[f'{nuc_type}'].append(chainID[i])
-            # biomolecule = rename_residues(self.nucleic)
             biomolecule = self.nucleic
 
         self.rename_residues()
@@ -351,6 +350,7 @@ class ComplexWasher:
         patch_info.extend(ss_bond_finder.run(self.pdb_out))
         self.write_aa_patch(patch_info)
         self.write_seg_for_read(seg_info)
+        self.write_seg_for_dcd(complex)
 
 
 if __name__ == "__main__":

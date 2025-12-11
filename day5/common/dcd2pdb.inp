@@ -31,7 +31,7 @@ coor copy comp
 
 !stream $CHM_INP/read_cryst-nbonds.str
 
-set u 30
+set u 10
 
 !! extract the solute without solvent in the trajectories and compute rmsd
 if todo eq gettraj then
@@ -43,10 +43,12 @@ if todo eq gettraj then
 
   open unit 201 write unform name @traj/@name.dcd
 
+  stream @wkdir/dcd_seg_@name.str
+
   ! water will be removed  
   prnlev 2
-  merge firstu 30 nunit @n output 201 sele solute end begin @begin skip @skip stop @stop - 
-     orient sele segi @segi end recent
+  merge firstu 10 nunit @n output 201 sele solute end begin @begin skip @skip stop @stop -
+     orient sele segi @major end recent
   prnlev 5
 
   bomlev -1
@@ -57,20 +59,22 @@ if todo eq gettraj then
   open unit 211 read unform name @traj/@name.dcd
 
     correl maxtime 5000000 maxseries 100
-      enter v11 rms
-      enter v12 gyra
-      traj firstu 211 nunit 1 sele segi proa .and. .not. hydr end orient sele backbone end
-      open unit 11 write form name @stat/rmsd_@name_proa.dat
-      open unit 12 write form name @stat/rad-gyra_@name_proa.dat
-      enter v21 rms
-      enter v22 gyra
-      traj firstu 211 nunit 1 sele segi prob .and. .not. hydr end orient sele backbone end
-      open unit 21 write form name @stat/rmsd_@name_prob.dat
-      open unit 22 write form name @stat/rad-gyra_@name_prob.dat
-      write v11 dumb time unit 11
-      write v12 dumb time unit 12
-      write v21 dumb time unit 21
-      write v22 dumb time unit 22
+    set i 1
+      label loop_rms
+        set j 1
+        label loop_var
+          enter v@i@j @v@@j
+          incr j
+          if j le @nv goto loop_var
+        traj firstu 211 nunit 1 sele segi @seg@@i .and. heavy end orient sele backbone end
+        set j 1
+        label loop_dat
+          open unit @i@j write form name @stat/@v@@j_@name_@seg@@i.dat
+          write v@i@j dumb time unit @i@j
+          incr j
+          if j le @nv goto loop_dat
+        incr i
+        if i le @ns goto loop_rms
     end
    
    stop
@@ -94,7 +98,7 @@ if todo eq recenter then
   open unit 201 write unform name @traj/@psfname.dcd
   ! water will be kept while recenter the solute
   prnlev 0
-  merge firstu 30 nunit @n output 201 sele all end begin @begin skip @skip stop @stop - 
+  merge firstu 10 nunit @n output 201 sele all end begin @begin skip @skip stop @stop -
      orient recenter sele segi @segi end
   prnlev 5
 endif
