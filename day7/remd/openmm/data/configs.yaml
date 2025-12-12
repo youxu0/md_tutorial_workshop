@@ -1,0 +1,39 @@
+swap:                                                                           
+    pattern: neighbor                                                           
+    acceptable: 0.2                                                             
+                                                                                
+scale:
+    n_replicas: 8
+                                                                                
+md:                                                                             
+    min_temp: 280
+    max_temp: 500
+    steps-equilibration: 1000                                                   
+    iterations-equilibration: 5000
+    steps-production: 5000
+    iterations-production: 50000
+                                                                                
+speed:                                                                          
+    precision: mixed                                                           
+    nonbonded-method: ff.PME                                         
+    cutoff: 1.2                                                                 
+    switch: 1.0                                                                 
+                                                                                
+system:                                                                         
+    box: box_4zqk.str
+    psf: 4zqk_cubi.psf
+    psf-small: 4zqk.psf
+    crd: 4zqk_cubi.psf
+    prm:
+    - /u/xuyou/toppar/top_all36_prot.rtf
+    - /u/xuyou/toppar/top_all36_carb.str
+    - /u/xuyou/toppar/top_all36_lipid.str
+    - /u/xuyou/toppar/top_all36_na.str
+    - /u/xuyou/toppar/top_all36_cgenff.str
+    - /u/xuyou/toppar/par_all36m_prot.prm
+    - /u/xuyou/toppar/par_all36_carb.prm
+    - /u/xuyou/toppar/par_all36_lipid.prm
+    - /u/xuyou/toppar/par_all36_na.prm
+    - /u/xuyou/toppar/par_all36_cgenff.prm
+    - /u/xuyou/toppar/toppar_water_ions.str
+    rst: 4zqk_cubi_eq4.rst
