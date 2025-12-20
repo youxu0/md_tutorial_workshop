@@ -43,9 +43,9 @@ if todo eq gettraj then
 
   open unit 201 write unform name @traj/@name.dcd
 
-  stream @wkdir/dcd_seg_@name.str
+  stream @wkdir/seg_info_@name.str
 
-  ! water will be removed  
+  ! water will be removed
   prnlev 2
   merge firstu 10 nunit @n output 201 sele solute end begin @begin skip @skip stop @stop -
      orient sele segi @major end recent
@@ -58,26 +58,26 @@ if todo eq gettraj then
   
   open unit 211 read unform name @traj/@name.dcd
 
-    correl maxtime 5000000 maxseries 100
+  correl maxtime 5000000 maxseries 100
     set i 1
-      label loop_rms
-        set j 1
-        label loop_var
-          enter v@i@j @v@@j
-          incr j
-          if j le @nv goto loop_var
-        traj firstu 211 nunit 1 sele segi @seg@@i .and. heavy end orient sele backbone end
-        set j 1
-        label loop_dat
-          open unit @i@j write form name @stat/@v@@j_@name_@seg@@i.dat
-          write v@i@j dumb time unit @i@j
-          incr j
-          if j le @nv goto loop_dat
-        incr i
-        if i le @ns goto loop_rms
-    end
+    label loop_rms
+      set j 1
+      label loop_var
+        enter var@i@j @var@@j
+        incr j
+        if j le @nvar goto loop_var
+      traj firstu 211 nunit 1 sele segi @bioseg@@i .and. heavy end orient sele backbone end
+      set j 1
+      label loop_dat
+        open unit @i@j write form name @stat/@var@@j_@name_@bioseg@@i.dat
+        write var@i@j dumb time unit @i@j
+        incr j
+        if j le @nvar goto loop_dat
+      incr i
+      if i le @nbioseg goto loop_rms
+  end
    
-   stop
+  stop
 endif
 
 if todo eq onecrd then
@@ -99,7 +99,7 @@ if todo eq recenter then
   ! water will be kept while recenter the solute
   prnlev 0
   merge firstu 10 nunit @n output 201 sele all end begin @begin skip @skip stop @stop -
-     orient recenter sele segi @segi end
+     orient recenter sele segi @biosegi end
   prnlev 5
 endif
 

@@ -1,13 +1,14 @@
 #!/usr/bin/env python
 
 '''
-This script wash PDB files to prepare MD simulation starting structures for CHARMM.
+File: wash_complex_general.py
+This script washes PDB files to prepare MD simulation starting structures for CHARMM.
 It handles proteins, nucleic acids, water, ions, and ligands
 Depedencies: MDAnalysis, pdb2pqr
 It needs further refinement
 TODO: 
 1. Auto patching missing loop
-2. Auto protonation for modified nucleic acids
+2. Idenfication and protonation for modified residues/nucleotides
 Author: You Xu
 Contributors: Runtong Qian
 Updated in Dec 2025
@@ -24,10 +25,10 @@ p2p = importlib.import_module("pdb2pqr.main")
 
 
 ###### User-defined variables ###########
-pdbs = {'4zqk': []} # {pdb: [ligs]}
+pdbs = {'2ere': []} # {pdb: [ligs]}
 path = '/home/xu/projects/examples/md_tutorial/md_tutorial_workshop/day2'
-has_wat=False
-has_ion2=False
+has_wat=True
+has_ion2=True 
 offsets = {} #{'PROA': 17, 'PROB': 32}
 ############################
 
@@ -115,15 +116,15 @@ class ComplexWasher:
         '''
         pdb_inp = f'{self.path}/exp/{self.pdb_name}.pdb'                
         self.u = mda.Universe(pdb_inp)
-        self.protein = self.u.select_atoms('protein or water')
+        self.protein = self.u.select_atoms('protein')
         nt = ' '.join(nucleotide_names.keys())
         self.nucleic = self.u.select_atoms(f'resname {nt}')
-        ions = self.u.select_atoms('resname NA CL K MG ZN CA')
-        if self.protein.select_atoms('protein').n_atoms > 0:
+        if self.protein.n_atoms > 0:
             prot_in = f'{self.path}/tmp/protein.pdb'
             pqr1 = f'{self.path}/tmp/{self.pdb_name}.pqr'
             pqr2 = f'{self.path}/tmp/{self.pdb_name}_form.pqr'
-            self.protein.atoms.write(prot_in)
+            protein = self.u.select_atoms('protein or water')
+            protein.atoms.write(prot_in)
             run_pdb2pqr(prot_in, pqr1)
             with open(pqr1, 'r') as fin, open(pqr2, "w") as fout:
                 for line in fin:
@@ -131,9 +132,6 @@ class ComplexWasher:
                         line = "ATOM  " + line[6:]
                     fout.write(line)
             self.protein = mda.Universe(pqr2).select_atoms('protein')
-            ### including solvent to identify protonation state
-            if ions:
-                self.protein = mda.Merge(self.protein, ions).atoms
 
     def rename_residues(self) -> mda.AtomGroup:
         '''
@@ -149,24 +147,25 @@ class ComplexWasher:
             elif len(res.resname) == 1:
                 print(f"Warning: Unknown nucleotide residue {res.resname} at residue {res.resid}")
         for atom in self.u.atoms:
-            atom.record_type = 'ATOM'
-                
+            atom.record_type = 'ATOM'               
             
     def find_zinc_finger(self, res: mda.ResidueGroup) -> mda.AtomGroup:
         '''
         Manually define zinc fingers since pdb2pqr does not recognize them
         '''
-        zn = self.protein.select_atoms('resname ZN')
-        coorinator = res.atoms.select_atoms('name SG ND1 NE2')
+        ions = self.u.select_atoms('resname NA CL K MG ZN CA')
+        zn = self.u.select_atoms('resname ZN ZN2 ')
+        residue = self.u.select_atoms(f'segid {res.segid} and resid {res.resid}').residues[0]
+        coorinator = residue.atoms.select_atoms('name SG ND1 NE2')
         group  = zn + coorinator
-        finger = group.select_atoms(f'around 2.8 resname ZN')
+        finger = group.select_atoms(f'around 2.8 resname ZN ZN2')
         return finger       
 
     def rename_aminoacids(self):
         '''
         Rename histidine residues to HSD, HSE, or HSP directly in the molecule
         Write patch commands to change other residues through CHARMM
-        '''
+        '''           
         for res in self.protein.select_atoms("resname HIS").residues:
             finger = self.find_zinc_finger(res)
             if len(finger) == 0:
@@ -223,51 +222,42 @@ class ComplexWasher:
                         fout.write(f'patch {p}\n')
             fout.write('return\n')
             
-    def write_seg_for_read(self, seg_info: dict[list]):
+    def write_seg_for_read(self, complex: mda.Universe):
         '''
-        Write segment information being read by CHARMM into a stream file
-        Args:
-            seg_info: dict[list], information of segments
-        '''
-        with open(f'{self.path}/read_seg_{self.pdb_name}.str', 'w') as fout:
-            for s, ii in seg_info.items():
-                if s == 'PRO':
-                    caps = ['nter', 'cter']
-                elif s in ('DNA', 'RNA'):
-                    caps = ['5ter', '3ter']
-                else:
-                    caps = ['none', 'none']
-                fout.write(f'set segm {s}\n')
-                fout.write(f'set head {caps[0]}\n')
-                fout.write(f'set tail {caps[1]}\n')
-                if ii:
-                    for i in ii:
-                        fout.write(f'set segid {s}{i}\n')
-                        fout.write(f'stream $CHM_INP/read_sequ.str\n')
-                else:
-                    fout.write(f'set segid {s}\n')
-                    fout.write(f'stream $CHM_INP/read_sequ.str\n')
-            fout.write('return\n')
-            
-    def write_seg_for_dcd(self, complex: mda.Universe):
-        '''
-        Information of segments and timeseries for dcd merge and analysis
+        Information of segments and timeseries for setup, dcd merge and analysis
         Write into a CHARMM stream file
         Args:
             complex: mda.Universe, full molecule after washing
         '''
         variables = ['rms', 'gyra']
-        seg = max(complex.segments, key=lambda s: len(s.atoms))
-        major = seg.segid
-        bio_segs = [seg.segid for seg in complex.segments if seg.segid not in ['IONS', 'SOL', 'MEMB', 'XWAT']]
-        with open(f'{self.path}/dcd_seg_{self.pdb_name}.str', 'w') as fout:
+        caps = [('nter', '5ter', 'none'), ('cter', '3ter', 'none')]
+        major = max(complex.segments, key=lambda s: len(s.atoms)).segid
+        segids = list(dict.fromkeys([seg.segid for seg in complex.segments]))
+        bio_segids = [sid for sid in segids if sid not in ['IONS', 'SOL', 'MEMB', 'XWAT']]
+        with open(f'{self.path}/seg_info_{self.pdb_name}.str', 'w') as fout:
+            for i, s in enumerate(segids):
+                segtype = s[:3]
+                if s in bio_segids:
+                    fout.write(f'set segm{i+1} {segtype}\n')
+                fout.write(f'set segid{i+1} {s}\n')
+                if segtype == 'PRO':
+                    fout.write(f'set head{i+1} {caps[0][0]}\n')
+                    fout.write(f'set tail{i+1} {caps[1][0]}\n')
+                elif segtype in ('DNA', 'RNA'):
+                    fout.write(f'set head{i+1} {caps[0][1]}\n')
+                    fout.write(f'set tail{i+1} {caps[1][1]}\n')
+                else:
+                    fout.write(f'set head{i+1} {caps[0][2]}\n')
+                    fout.write(f'set tail{i+1} {caps[1][2]}\n')
+            fout.write(f'set nseg {len(segids)}\n\n')
             fout.write(f'set major {major}\n')
             for i, v in enumerate(variables):
-                fout.write(f'set v{i+1} {v}\n')
-            fout.write(f'set nv {len(variables)}\n')
-            for i, s in enumerate(bio_segs):
-                fout.write(f'set seg{i+1} {s}\n')
-            fout.write(f'set ns {len(bio_segs)}\n')                        
+                fout.write(f'set var{i+1} {v}\n')
+            fout.write(f'set nvar {len(variables)}\n')
+            for i, s in enumerate(bio_segids):
+                fout.write(f'set bioseg{i+1} {s}\n')
+            fout.write(f'set nbioseg {len(bio_segids)}\n')
+            fout.write('return\n')
             
     def renumber_resids(self, offsets: dict=None):
         '''
@@ -282,21 +272,18 @@ class ComplexWasher:
 
     def main(self, has_wat=False, has_ion2=True, cutoff=3.5):
         '''
-        main function
+        Main function
         '''
         patch_info = []
-        seg_info = defaultdict(list)
         if self.protein.n_atoms > 0:
             patch_info = self.rename_aminoacids()
-            #### exclude the solvent after proton assignment
-            biomolecule = self.protein.select_atoms('protein')
             try:
-                chainids = biomolecule.segments.chainIDs
+                chainids = self.protein.segments.chainIDs
             except mda.exceptions.NoDataError:
-                chainids = biomolecule.segments.segids
-            for i, seg in enumerate(biomolecule.segments):
+                chainids = self.protein.segments.segids
+            for i, seg in enumerate(self.protein.segments):
                 seg.segid = f'PRO{chainids[i][-1]}'
-                seg_info['PRO'].append(chainids[i][-1])
+            biomolecule = self.protein
             
         if self.nucleic.n_atoms > 0:
             chainID = [cid[0] for cid in self.nucleic.segments.chainIDs]
@@ -304,7 +291,6 @@ class ComplexWasher:
                 first_resname = seg.residues[0].resname
                 nuc_type = get_nucleotide_type(first_resname)
                 seg.segid = f'{nuc_type}{chainID[i]}'
-                seg_info[f'{nuc_type}'].append(chainID[i])
             biomolecule = self.nucleic
 
         self.rename_residues()
@@ -323,7 +309,6 @@ class ComplexWasher:
                     res.resname = 'CAL'
                     res.atoms[0].name = 'CAL'
             biomolecule = mda.Merge(biomolecule.atoms, ions)
-            seg_info['METL'] = []
         if has_wat:
             act_wat = self.u.select_atoms(f'resname HOH and around {cutoff} not water')
             act_wat.segments.segids = 'XWAT'
@@ -332,7 +317,6 @@ class ComplexWasher:
                 res.resid = i+1
                 res.atoms[0].name = 'OH2'
             biomolecule = mda.Merge(biomolecule.atoms, act_wat)
-            seg_info['XWAT'] = []
 
         complex = biomolecule
         if offsets:
@@ -344,13 +328,11 @@ class ComplexWasher:
                 ligand.residues[0].resid = i + 1
                 ligand.segments[0].segid = 'LIGS'
                 complex = mda.Merge(complex.atoms, ligand)
-            seg_info['LIGS'] = []
 
         complex.atoms.write(self.pdb_out)
         patch_info.extend(ss_bond_finder.run(self.pdb_out))
         self.write_aa_patch(patch_info)
-        self.write_seg_for_read(seg_info)
-        self.write_seg_for_dcd(complex)
+        self.write_seg_for_read(complex)
 
 
 if __name__ == "__main__":

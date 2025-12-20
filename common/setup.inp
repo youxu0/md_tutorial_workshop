@@ -23,7 +23,30 @@ if todo eq build then
   open unit 21 read form name @wkdir/mdstarting/@name.pdb
   set form pdb ! card or pdb
   
-  stream @wkdir/read_seg_@name.str
+  stream @wkdir/seg_info_@name.str
+
+
+!  set segtype1 pro
+!    set nsegtype 2
+!      set nsid1 2
+!        set sid11 a
+!        set head11 nter
+!        set tail11 cter
+!        set nsid2 2
+!        set sid12 b
+!        set head12 nter
+!        set tail12 cter
+
+
+    set i 1
+    label loop_segid
+      set segm @segm@@i
+      set segid @segid@@i
+      set head @head@@i
+      set tail @tail@@i
+      stream $CHM_INP/read_sequ.str
+      incr i
+      if i le @nseg goto loop_segid
 
   stream @wkdir/patch_@name.str
 
