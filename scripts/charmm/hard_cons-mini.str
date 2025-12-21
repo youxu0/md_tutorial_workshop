@@ -5,5 +5,10 @@
 cons harm force 9999999. sele .not. (solute .and. (resi 43:50 .or. resi 18:21) .or. hydr) end
 mini sd nstep 100
 mini abnr nstep 100
-
+cons harm force 0. sele all end
+cons harm force 999. sele heavy end
+mini sd nstep 200 nprint 50
+mini abnr nstep 500 nprint 100
+cons harm force 0. sele all end
+`
 return

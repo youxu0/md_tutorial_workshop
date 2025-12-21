@@ -2,64 +2,23 @@
 * You Xu, 2022
 * 
 
-if name eq 1325 set atm1 n9
-if name eq 1325 set atm2 n11
-if name eq 13n1 set atm1 n12
-if name eq 13n1 set atm2 n25
-if name eq 13n5 set atm1 n12
-if name eq 13n5 set atm2 n31
-if name eq 13p1 set atm1 n9 
-if name eq 13p1 set atm2 n11
-
 if name eq 3J01 set atm1 n13
 if name eq 3J01 set atm2 n26
 if name eq 3J02 set atm1 n13
 if name eq 3J02 set atm2 n26
 if name eq 3J03 set atm1 n13
 if name eq 3J03 set atm2 n26
-if name eq 3J04 set atm1 n13
-if name eq 3J04 set atm2 n26
-if name eq 3J05 set atm1 n8
-if name eq 3J05 set atm2 n10
-if name eq 3J06 set atm1 n8
-if name eq 3J06 set atm2 n10
-if name eq 3J07 set atm1 n5
-if name eq 3J07 set atm2 n7
-if name eq 3J08 set atm1 n13 
-if name eq 3J08 set atm2 n15
-if name eq 3J09 set atm1 n9 
-if name eq 3J09 set atm2 n11
-if name eq 3J11 set atm1 n13
-if name eq 3J11 set atm2 n26
-if name eq 3J12 set atm1 n13
-if name eq 3J12 set atm2 n26
-if name eq 3J13 set atm1 n13
-if name eq 3J13 set atm2 n26
-if name eq 3J14 set atm1 n13
-if name eq 3J14 set atm2 n26
-if name eq 3J15 set atm1 n13
-if name eq 3J15 set atm2 n26
-if name eq 3J16 set atm1 n13
-if name eq 3J16 set atm2 n26
-if name eq 3J17 set atm1 n13
-if name eq 3J17 set atm2 n26
-if name eq 3J18 set atm1 n13 
-if name eq 3J18 set atm2 n26
-if name eq 3J19 set atm1 n13
-if name eq 3J19 set atm2 n26
-if name eq 3J20 set atm1 n13
-if name eq 3J20 set atm2 n26
-if name eq 3J21 set atm1 n13
-if name eq 3J21 set atm2 n26
-if name eq 3J22 set atm1 n8
-if name eq 3J22 set atm2 n10
-if name eq 3J23 set atm1 n8
-if name eq 3J23 set atm2 n10
 
 noe
   reset
   assign sele atom LIGA 1 @atm1 end sele atom proa 85 o end kmin 5. kmax 20. rmin 2.8 rmax 3.5 fmax 30.
   assign sele atom LIGA 1 @atm2 end sele atom proa 87 n end kmin 5. kmax 20. rmin 2.8 rmax 3.5 fmax 30.
 end
+
+mini sd nstep 200 nprint 50
+mini abnr nstep 500 nprint 100
+
+!! Note if noe not reset after this step, it is still active in later minimization
+!! This is usually you need
 
 return
