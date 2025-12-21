@@ -1,5 +1,18 @@
 #!/bin/bash
 
+
+####### User defined parameters ######### 
+####### Don't forget to choose the required steps on the bottom ######### 
+
+pdb='1rna'
+todo=setup
+solv=cubi 
+
+nstep=20000000
+nstdcd=20000
+
+
+
 ifError(){
   if [ $? -ne 0 ]; then
     echo "!!!ERROR $1 , check the output files"
@@ -49,34 +62,26 @@ analysis(){
 }
 
 
-pdb='1rna'
-todo=submitMD
-solv=cubi 
-
-name='4zqk'
-todo=analys
-solv=cubi
-
-nstep=20000000
-nstdcd=20000
+####### User needs to uncomment the required steps below ######### 
 
 cd .. ; wkdir=$(pwd)/${pdb} ; cd common
-if [ ! -d $wkdir/traj ] ; then mkdir -p  $wkdir/traj $wkdir/stat; fi
+if [ ! -d $wkdir/traj ] || [ ! -d $wkdir/stat ] ; then mkdir -p  $wkdir/traj $wkdir/stat; fi
 
 
 if [ "$todo" == "setup" ]; then
   setup build
-  setup solv
-  setup mini
+  # setup solv
+  # setup mini
 
 elif [ "$todo" == "submitMD" ]; then
   submitMD gpu 1 5
+
+elif [ "$todo" == "analys" ]; then
+  dcd2pdb gettraj 1 2 $nstep $nstdcd
+#   analysis dipole
+#    analysis n1n3
+#    analysis rmsf
+
 fi
 
-    if [ "$todo" == "analys" ]; then
-      dcd2pdb gettraj 1 2 $nstep $nstdcd
-#     analysis dipole
-#      analysis n1n3
-#      analysis rmsf
-    fi
 

@@ -16,7 +16,6 @@ Updated in Dec 2025
 
 import importlib, contextlib
 from pathlib import Path
-from collections import defaultdict
 import warnings, sys, os
 import MDAnalysis as mda
 import ss_bond_finder
@@ -25,10 +24,10 @@ p2p = importlib.import_module("pdb2pqr.main")
 
 
 ###### User-defined variables ###########
-pdbs = {'2ere': []} # {pdb: [ligs]}
-path = '/home/xu/projects/examples/md_tutorial/md_tutorial_workshop/day2'
-has_wat=True
-has_ion2=True 
+pdbs = {'1rna': []} # {pdb: [ligs]}
+path = '/home/xu/projects/examples/md_tutorial/md_tutorial_workshop'
+has_wat=False
+has_ion2=False 
 offsets = {} #{'PROA': 17, 'PROB': 32}
 ############################
 
@@ -237,8 +236,8 @@ class ComplexWasher:
         with open(f'{self.path}/seg_info_{self.pdb_name}.str', 'w') as fout:
             for i, s in enumerate(segids):
                 segtype = s[:3]
-                if s in bio_segids:
-                    fout.write(f'set segm{i+1} {segtype}\n')
+                # if s in bio_segids:
+                fout.write(f'set segm{i+1} {segtype}\n')
                 fout.write(f'set segid{i+1} {s}\n')
                 if segtype == 'PRO':
                     fout.write(f'set head{i+1} {caps[0][0]}\n')

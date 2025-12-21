@@ -1,9 +1,9 @@
 #!/bin/bash
 
 #SBATCH -N 1####nodes
-#SBATCH -o /home/xuyou/jobexport/4zqk_3.out%j
-#SBATCH -e /home/xuyou/jobexport/4zqk_3.err%j
-#SBATCH -J 4zqk_3
+#SBATCH -o /home/xuyou/jobexport/2ere_1.out%j
+#SBATCH -e /home/xuyou/jobexport/2ere_1.err%j
+#SBATCH -J 2ere_1
 #SBATCH -p gpu
 #SBATCH -n 1
 #SBATCH --cpus-per-task=2

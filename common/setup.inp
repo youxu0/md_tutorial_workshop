@@ -1,5 +1,5 @@
 * Setup the complex system for MD simulation and FEP using FECO
-* You Xu 2022/12
+* You Xu 2022/12, updated 2025/12
 * usage: charmm -i setup.inp > setup.out name= wkdir= todo= 
 *
 ioformat extended
@@ -7,7 +7,7 @@ ioformat extended
 ! read the force field files here
 stream forcefields.str
 !stream toppar_ligands.str
-stream ~/toppar/toppar_all36_na_l_nucleotides.str
+!stream ~/toppar/toppar_all36_na_l_nucleotides.str
 
 set solv cubi
 set psfname @name_@solv
@@ -25,28 +25,15 @@ if todo eq build then
   
   stream @wkdir/seg_info_@name.str
 
-
-!  set segtype1 pro
-!    set nsegtype 2
-!      set nsid1 2
-!        set sid11 a
-!        set head11 nter
-!        set tail11 cter
-!        set nsid2 2
-!        set sid12 b
-!        set head12 nter
-!        set tail12 cter
-
-
-    set i 1
-    label loop_segid
-      set segm @segm@@i
-      set segid @segid@@i
-      set head @head@@i
-      set tail @tail@@i
-      stream $CHM_INP/read_sequ.str
-      incr i
-      if i le @nseg goto loop_segid
+  set si 1
+  label loop_segid
+    set segm @segm@@si
+    set segid @segid@@si
+    set head @head@@si
+    set tail @tail@@si
+    stream $CHM_INP/read_sequ.str
+    incr si
+    if si le @nseg goto loop_segid
 
   stream @wkdir/patch_@name.str
 
@@ -61,28 +48,36 @@ if todo eq build then
   !!! write the atom index for restraints used in OpenMM
   stream $CHM_INP/write_omm_restrs.str
 
-
-   !!!!!! <-----User defined restrain-minization strategy ----->!!!!!!!!!!!!!
+   !!!!!!!! <<<--User defined restrain-minimization strategy -->>>!!!!!!!!!
 !  !!! special constraints before relaxing, usually for patching missing loop
 !  stream @wkdir/hard_cons-mini.str
-!  mini sd nstep 200 nprint 50
-!  mini abnr nstep 800 nprint 100
-!  cons harm force 0. sele all end
 
 !  !!! special restraints during free minimization, usually for distance match
 !  cons harm force 30. sele probb .or. nucbb end
 !  stream @wkdir/soft_restraints.str
-!  mini sd nstep 200 nprint 50
-!  mini abnr nstep 800 nprint 100
-   !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+   !!!!!!! <<<--END user defined restrain-minimization  -->>>!!!!!!!!!!
 
   stream $CHM_INP/cons_mini_vac.str
+  
+  set si 1
+  set title RMSD:
+  label loop_rmsd
+    coor rms sele segi @segid@@si .and. heavy end
+    format (f4.2)
+    set rmsd @segid@@si ?rms
+    format
+    set title @title @rmsd
+    incr si
+    if si le @nseg goto loop_rmsd
 
   write coor card name @wkdir/@name.crd
+  * @title 
+  *
   write coor pdb name @wkdir/@name.pdb
-  
-  stop
+  * @title 
+  *
 
+  stop
 endif
 
 
@@ -108,7 +103,6 @@ if todo eq solv then
   write coor pdb name @wkdir/@psfname.pdb
 
   stop
-
 endif
 
 
@@ -132,42 +126,5 @@ if todo eq mini then
   *
   
   stop
-  
 endif
-
-
-if todo eq mutant then
-
-  open unit 21 read form name @wkdir/@name_mut-@mol.crd
-  set form card
-  
-  set nter ace
-  set cter ct3
-
-  if mol eq complex then
-    set segid proa
-    stream $CHM_INP/read_sequ.str
-  endif
-
-  set segid prob
-  stream $CHM_INP/read_sequ.str
-
-  stream patch_@name.str
- 
-  bomlev 0
- 
-  write psf card name @wkdir/mut/@mol.psf
-  
-  stream $CHM_INP/define_domain.str
-  stream $CHM_INP/read_coor.str
-  stream @wkdir/mutants.str
-  stream $CHM_INP/cons_mini_vac.str
-  
-  write coor card name @wkdir/mut/@mol.crd
-  write coor pdb name @wkdir/mut/@mol.pdb
-  
-  stop
-
-endif
-
 

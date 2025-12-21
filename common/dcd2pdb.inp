@@ -48,7 +48,7 @@ if todo eq gettraj then
   ! water will be removed
   prnlev 2
   merge firstu 10 nunit @n output 201 sele solute end begin @begin skip @skip stop @stop -
-     orient sele segi @major end recent
+     orient sele segi @major end recenter
   prnlev 5
 
   bomlev -1
@@ -99,7 +99,7 @@ if todo eq recenter then
   ! water will be kept while recenter the solute
   prnlev 0
   merge firstu 10 nunit @n output 201 sele all end begin @begin skip @skip stop @stop -
-     orient recenter sele segi @biosegi end
+     orient sele segi @major end recenter
   prnlev 5
 endif
 
