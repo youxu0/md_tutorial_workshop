@@ -1,0 +1,28 @@
+*FILENAME: gen_peptide.inp
+*PURPOSE:  generate peptides 
+*You Xu, Dec 2025
+* usage: charmm -i gen_peptide.inp > gen_peptide.out name= wkdir=
+*
+
+stream forcefields.str
+
+read sequence card
+* define residue number with any sequence below
+*
+6
+ALA GLY MET PHE ILE VAL 
+
+gene PROP setup
+
+stream $CHM_INP/define_domain.str
+
+ic purge ! remove unused entries (at ends)
+ic param 
+ic seed prop 1 N prop 1 CA prop 1 C
+ic build
+
+stream $CHM_INP/cons_mini_vac.str
+
+write coor pdb name @wkdir/@name.pdb
+
+stop
