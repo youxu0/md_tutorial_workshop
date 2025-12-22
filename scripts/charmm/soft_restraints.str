@@ -15,9 +15,6 @@ noe
   assign sele atom LIGA 1 @atm2 end sele atom proa 87 n end kmin 5. kmax 20. rmin 2.8 rmax 3.5 fmax 30.
 end
 
-mini sd nstep 200 nprint 50
-mini abnr nstep 500 nprint 100
-
 !! Note if noe not reset after this step, it is still active in later minimization
 !! This is usually you need
 
