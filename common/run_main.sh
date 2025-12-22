@@ -52,12 +52,12 @@ dcd2pdb(){
 #    sed "s/prestep/$prestep/; s/nstep/$nstep/; s/nstdcd/$nstdcd/; s/nframe/$nframe/" $CHM_INP/headdcd.txt > headdcd.txt
 #    loaddcd $wkdir/traj/${name}_${solv}_$i.dcd < headdcd.txt
 #  done
-  charmm -i dcd2pdb.inp -o $wkdir/dcd2pdb_$1.out wkdir=$wkdir name=$name solv=$solv todo=$1 nstep=$nstep nstdcd=$nstdcd i=$2 f=$3
+  charmm -i dcd2pdb.inp -o $wkdir/dcd2pdb_$1.out wkdir=$wkdir name=$pdb solv=$solv todo=$1 nstep=$nstep nstdcd=$nstdcd i=$2 f=$3
   ifError $wkdir/dcd2pdb_$1.out
 }
 
 analysis(){
-  charmm -i analysis.inp -o $wkdir/analysis_$1.out wkdir=$wkdir name=$name solv=$solv todo=$1
+  charmm -i analysis.inp -o $wkdir/analysis_$1.out wkdir=$wkdir name=$pdb solv=$solv todo=$1
   ifError $wkdir/analysis_$1.out
 }
 
