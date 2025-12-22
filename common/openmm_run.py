@@ -140,7 +140,7 @@ print(simulation.context.getState(getEnergy=True).getPotentialEnergy())
 # Energy minimization
 if inputs.mini_nstep > 0:
     print("\nEnergy minimization: %s steps" % inputs.mini_nstep)
-    simulation.minimizeEnergy(tolerance=inputs.mini_Tol*kilojoule/mole, maxIterations=inputs.mini_nstep)
+    simulation.minimizeEnergy(tolerance=inputs.mini_Tol*kilojoule_per_mole / nanometer, maxIterations=inputs.mini_nstep)
     print(simulation.context.getState(getEnergy=True).getPotentialEnergy())
 
 # Generate initial velocities
