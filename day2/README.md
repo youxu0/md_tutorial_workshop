@@ -46,7 +46,8 @@ Basically, ``setup.inp`` is the CHARMM setup input file and call the force field
 ```
 The setup process may takes sometime. After it finished, you should check the ``4zqk_cubi.pdb`` if it is properly solvated and structure is properly minimized.
 
-- Author: Jiaolong Bao
+PS: The corrections mentioned in the ``day4/notes.md`` about change ``REPAIR_LIMIT = 0.1 ->0.2`` in the ``/home/xu/miniforge3/envs/openmm/lib/python3.13/site-packages/pdb2pqr/config.py`` is a temporary suggestion. We may have better way in the future.
+
 
 
 
