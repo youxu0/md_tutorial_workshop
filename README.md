@@ -14,10 +14,45 @@ In this day1 lecture, we introduce the core theory behind molecular dynamics sim
 
 - Here is the link to the PPT for day 1: https://gitlab.wias.xyz/xuyou/md_tutorial_workshop/-/blob/main/day1/MDintro_lab-tutorial.pdf?ref_type=heads
 
-## day2
-In day2, we use CHARMM script to do system setup including build up, solvation and minimization. 
+## day2-day7
+From day2 to day7, all the CHARMM input files and OpenMM input files are in the ``common`` folder. The example input PDB files are in the ``input`` folder of every ``day`` folder. In addition, the CHARMM scripts are in the ``scripts`` folder and pleae remember to add the path such as:
 
-- First, please follow the https://gitlab.wias.xyz/xuyou/md_tutorial_workshop/-/blob/main/day2/Installation.md?ref_type=heads to install necessary packages and softwares before hands-on practice.
+```bash
+vi ~/.bashrc
+export CHM_INP=/home/baojl/projects/md_tutorial_workshop/scripts/charmm  
+source ~/.bashrc
+```
 
-- You can check the workflow of CHARMM setup by following https://gitlab.wias.xyz/xuyou/md_tutorial_workshop/-/blob/main/day2/workflow.ipynb?ref_type=heads and the recording link is noted in this notebook.
+Please refer the ``README.md`` or ``Run.md`` in every ``day`` folder for instruction how to do set up, running simulation analyzing trajectories and so on. 
+
+- **Day 2 (Dr. You Xu)**  
+  How to use CHARMM to do setup(build, solvation, minimization)
+
+- **Day 4 (Dr. You Xu)**  
+  How to use CHARMM force fields running simulations on OpenMM
+
+- **Day 5 (Dr. You Xu)**  
+  Trajectory analysis using CHARMM and MDAnalysis
+
+- **Day 6 (Jiaolong Bao)**  
+  DSSR-based analysis for nucleic-acid MD trajectories and structural characterization
+
+- **Day 3 (Dr. Ye Ding)**  
+  Advanced MD simulations with OpenMM plugins
+
+- **Day 7 (Dr. Xiaoli Lu / Runtong Qian)**  
+  Metadynamics and Replica Exchange Molecular Dynamics (REMD), two major enhanced sampling techniques
+
+
+If you have questions, please don't hesitate to ask help to Dr. You Xu or other contributors.
+
+### Contributors:
+- Dr. You Xu
+- Dr. Xiaoli Lu
+- Dr. Jinfeng Chen
+- Dr. Ye Ding
+- Runtong Qian
+- Jiaolong Bao
+
+
 
