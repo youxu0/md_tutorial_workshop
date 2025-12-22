@@ -51,7 +51,9 @@ nucleotide_atom_renames = {
 }
             
 def get_nucleotide_type(resname: str) -> str:
-    '''Determine if a residue name corresponds to DNA or RNA'''
+    '''
+    Determine if a residue name corresponds to DNA or RNA
+    '''
     if resname.startswith(('D', '0D')):
         return "DNA"
     elif resname in ['A', 'G', 'C', 'U', 'I', '0A', '0G', '0C', '0U']:
@@ -61,8 +63,14 @@ def get_nucleotide_type(resname: str) -> str:
         
 def run_pdb2pqr(prot_in, pqr, ph=7.4, ff='CHARMM', keep_chain=True):
     """
-    call pdb2pqr.main API to run programmatically.
-    Returns: (missed_residues, pka_df, biomolecule)  consistent with main_driver's return.
+    Call pdb2pqr.main API to run programmatically.
+    Write output pqr (including missed_residues, pka_df, biomolecule), consistent with main_driver's return.
+    Args:
+        prot_in: input pdb file
+        pqr: output pqr file
+        ph: pKa value
+        ff: force field
+        keep_chain: keep chain IDs in output PQR file
     """
     @contextlib.contextmanager
     def suppress_stdout_stderr():
@@ -93,8 +101,14 @@ def run_pdb2pqr(prot_in, pqr, ph=7.4, ff='CHARMM', keep_chain=True):
 
 
 class ComplexWasher:
-    
+
     def __init__(self, pdb_name: str, path: str, ligs: list[str] = None):
+        '''
+        Args:
+            pdb_name: name of the PDB file
+            path: path to the directory where the system is built
+            ligs: list of ligand names
+        '''
         self.pdb_name = pdb_name
         self.path = path
         self.pdb_out = f'{path}/mdstarting/{pdb_name}.pdb'
@@ -103,15 +117,15 @@ class ComplexWasher:
         self.protein = None
         self.nucleic = None
         self._make_dir(path)
-        self._protonate()
         
     def _make_dir(self, path):
         Path(f'{path}/mdstarting').mkdir(parents=True, exist_ok=True)
         Path(f'{path}/tmp').mkdir(parents=True, exist_ok=True)
         
-    def _protonate(self):
+    def protonate(self):
         '''
-        Identify protonation for protein residues
+        Call pdb2pqr to identify protonation for protein residues
+        Assign self.u, self.protein, and self.nucleic
         '''
         pdb_inp = f'{self.path}/exp/{self.pdb_name}.pdb'                
         self.u = mda.Universe(pdb_inp)
@@ -151,6 +165,8 @@ class ComplexWasher:
     def find_zinc_finger(self, res: mda.ResidueGroup) -> mda.AtomGroup:
         '''
         Manually define zinc fingers since pdb2pqr does not recognize them
+        Args:
+            res: mda.ResidueGroup
         '''
         ions = self.u.select_atoms('resname NA CL K MG ZN CA')
         zn = self.u.select_atoms('resname ZN ZN2 ')
@@ -272,8 +288,23 @@ class ComplexWasher:
     def main(self, has_wat=False, has_ion2=True, cutoff=3.5):
         '''
         Main function
+        Args:
+            has_wat: bool, whether to keep experimental water
+            has_ion2: bool, whether to keep dicovalent ions
+            cutoff: float, distance cutoff for water
+        Process:
+        1. Protonate titratable residues (only amino acids)
+        2. Identify proteins, nucleic acids, ligands, and solvent molecules
+        3. Assign CHARMM segment IDs according to chain IDs
+        4. Rename residues and atoms according to CHARMM nomenclature and protonation states
+        5. Preserve dicovalent ions and water within cutoff
+        6. Remove execess water and monocolavent ions (TODO: potasium in G-quardroplex)
+        7. Write CHARMM stream file for patching disulfur bridges and zinc fingers
+        8. Write CHARMM stream file of segments information for CHARMM auto-setup and dcd manipulate
         '''
         patch_info = []
+        self.protonate()
+
         if self.protein.n_atoms > 0:
             patch_info = self.rename_aminoacids()
             try:
