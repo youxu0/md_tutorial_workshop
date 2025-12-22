@@ -12,7 +12,7 @@ read sequence card
 6
 ALA GLY MET PHE ILE VAL 
 
-gene PROP setup
+gene PROP setup first nter last cter
 
 stream $CHM_INP/define_domain.str
 
