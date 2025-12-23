@@ -22,8 +22,10 @@ vi ~/.bashrc
 export CHM_INP=/home/baojl/projects/md_tutorial_workshop/scripts/charmm  
 source ~/.bashrc
 ```
+Remember to change the path of ``forcefields.str`` in the ``common`` folder that ``set toppar /u/xuyou/toppar/`` to where you store the CHARMM force fields.
 
-Please refer the ``README.md`` or ``Run.md`` in every ``day`` folder for instruction how to do set up, running simulation analyzing trajectories and so on. 
+
+Please refer the ``README.md``  in every ``day`` folder for instruction how to do set up, running simulation analyzing trajectories and so on. 
 
 - **Day 2 (Dr. You Xu)**  
   How to use CHARMM to do setup(build, solvation, minimization)
