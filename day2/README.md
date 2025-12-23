@@ -13,7 +13,15 @@ In this readme, step by step tutorials will instruct you how to do setup, prepar
 
 ## Wash the structure for CHARMM Reading
 
-``wash_complex_general.py`` is the python script to wash the PDB file to prepare MD simulation starting structure for CHARMM. User should pay attention to the ``user-defined variables`` block:
+``wash_complex_general.py`` is the python script to wash the PDB file to prepare MD simulation starting structure for CHARMM.
+
+- run pdb2pqr to protonate protein residues and rebuilds the protein with corrected atom records.
+- detect protein, nucleic acids, ions, water, and ligands via MDAnalysis selections.
+- Assign CHARMM segment IDs according to chain IDs and Rename residues and atoms according to CHARMM nomenclature and protonation states.
+- Preserve dicovalent ions and water within cutoff.
+- Remove execess water and monocolavent ions.
+
+ User should pay attention to the ``user-defined variables`` block:
 
 ```bash
 vi ./common/wash_complex_general.py
@@ -29,8 +37,8 @@ offsets = {} #{'PROA': 17, 'PROB': 32}
 - The PDB file you download from PDB Bank (Crystallographic structure).
 
 ### Output
-- ``patch_4zqk.str``: It includes the information about disulfur bond and user could define patch on your own after it is generated.
-- ``seg_info_4zqk.str``: CHARMM Segment ID and how the terminal is patched are listed in this stream file which will be read by ``setup.inp`` later.
+- ``patch_4zqk.str``: It includes the information about disulfur bond and zinc fingers or user could define patch on their own after it is generated.
+- ``seg_info_4zqk.str``: CHARMM Segment ID and how the terminal is patched are listed in this stream file which will be read by ``setup.inp`` later and dcd manipulate.
 - ``mdstarting`` folder will be generated and the washed CHARMM -readable PDB file will be outputted here.
 - ``tmp`` will be generated as a temporary folder to store the pdb2pqr generated files.
 
