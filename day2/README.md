@@ -1,6 +1,6 @@
 # Using CHARMM to do system setup
 ## Introduction
-In this readme, step by step tutorials will instruct you how to do setup, preparing fined structures with solvation for later MD simulation. You should follow the ``installation.md`` to install the neccessary softwares or libraries and refer to ``workflow.ipynb`` for structural process of setup and the link for recording given by Dr. You Xu is in this notebook.
+In this readme, step by step tutorials will instruct you how to do setup, preparing fined structures with solvation for later MD simulation. You should follow the ``installation.md`` to install the neccessary softwares and libraries.
 
 ## Structural Preparation
 - Remove water and ions (mono-valent)
@@ -237,6 +237,8 @@ PS: The corrections mentioned in the ``day4/notes.md`` about change ``REPAIR_LIM
 **workshop回放录制文件：https://meeting.tencent.com/crm/NQvDEjRj54**
 
 **密码：FVO9**
+
+Author: Jiaolong Bao
 
 
 
