@@ -41,8 +41,8 @@ vi ./common/wash_complex_general.py
 ```python
 pdbs = {'4zqk': []} # Put the PDB ID named folder inside ‘’ and if ligands in []
 path = '/home/baojl/md_simulation' # Put the working directory here 
-has_wat=False # Set True if there is crytallized water or water associated with divalent ions
-has_ion2=False # Set True if divalent ions exist 
+has_wat = False # Set True if there is crytallized water or water associated with divalent ions
+has_ion2 = False # Set True if divalent ions exist
 offsets = {} #{'PROA': 17, 'PROB': 32}
 ```
 
@@ -67,7 +67,7 @@ stream forcefields.str
 ```
 
 The following variables will be used in subsequent steps and users usually do NOT need to change them.
-```fortran
+```bash
 set solv cubi
 set psfname @name_@solv
 set boxname box_@name
