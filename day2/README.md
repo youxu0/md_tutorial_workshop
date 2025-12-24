@@ -38,7 +38,7 @@ In this sections you need to handle two input files, ``wash_complex_general.py``
 ```bash
 vi ./common/wash_complex_general.py
 ```
-```bash
+```python
 pdbs = {'4zqk': []} # Put the PDB ID named folder inside ‘’ and if ligands in []
 path = '/home/baojl/md_simulation' # Put the working directory here 
 has_wat=False # Set True if there is crytallized water or water associated with divalent ions
@@ -67,7 +67,7 @@ stream forcefields.str
 ```
 
 The following variables will be used in subsequent steps and users usually do NOT need to change them.
-```bash
+```fortran
 set solv cubi
 set psfname @name_@solv
 set boxname box_@name
