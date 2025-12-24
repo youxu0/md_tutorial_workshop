@@ -2,6 +2,16 @@
 ## Introduction
 In this readme, step by step tutorials will instruct you how to do setup, preparing fined structures with solvation for later MD simulation. You should follow the ``installation.md`` to install the neccessary softwares and libraries.
 
+Now keep all the input script in ``common`` folder and creat a working folder with the same level to ``common``, which is usually named using after your system (e.g. the pdb name). Note, always using the lower case for path/file nomenclature will save your life.
+
+```bash
+mkdir xxxx/exp -p
+cp your_pdb_file xxxx/exp
+```
+where xxxx is your pdb name, e.g. 4zqk.
+
+You can follow my way to manage your directories, where in a project path, organize your core input files in ``common`` and build different systems (output files) in individual xxxx folders.
+
 ## Structural Preparation
 - Remove water and ions (mono-valent)
 
@@ -10,6 +20,8 @@ In this readme, step by step tutorials will instruct you how to do setup, prepar
 - Check titratable residues, especially histidine
 
 - Define disulfur bond for cysteine
+
+In this sections you need to handle two input files, ``wash_complex_general.py`` and ``setup.inp``.
 
 ## Wash the structure for CHARMM Reading
 
@@ -33,23 +45,29 @@ has_wat=False # Set True if there is crytallized water or water associated with 
 has_ion2=False # Set True if divalent ions exist 
 offsets = {} #{'PROA': 17, 'PROB': 32}
 ```
+
+
 ### Input
-- The PDB file you download from PDB Bank (Crystallographic structure).
+- ``exp/xxxx.pdb`` The PDB file you download from PDB Bank (experimentally solved structure).
+where, xxxx is the pdb name of your input
 
 ### Output
-- ``patch_4zqk.str``: It includes the information about disulfur bond and zinc fingers or user could define patch on their own after it is generated.
-- ``seg_info_4zqk.str``: CHARMM Segment ID and how the terminal is patched are listed in this stream file which will be read by ``setup.inp`` later and dcd manipulate.
-- ``mdstarting`` folder will be generated and the washed CHARMM -readable PDB file will be outputted here.
+- ``patch_xxxx.str``: CHARMM stream file. It includes the patch commands to create non-canonical protonated residues, including disulfur bond, metal coordinator, hisitidines and other titratable cases. You could define more such commands after it is generated if your situation was not recognized by ``wash_complex_general.py`` .
+- ``seg_info_xxxx.str``: CHARMM stream file. The information of segments on which how CHARMM setups the system (read by ``setup.inp``) and how CHARMM manipulate the trajectories (read by ``dcd2pdb.inp``).
+- ``mdstarting/xxxx.pdb`` the generated structure, CHARMM -readable PDB file.
 - ``tmp`` will be generated as a temporary folder to store the pdb2pqr generated files.
 
 ## CHARMM setup input
 ``setup.inp`` CHARMM script is to setup the complex system for MDS simulation and lines by lines explanation will be given below.
 
 ### General setting
-Firstly, ``setup.inp`` will load the all the standard force fields and then define the variables to name the subsequent generated files. User could also stream other non-standard force field here. 
+Firstly, ``setup.inp`` will load the all the standard force fields. User could also stream other non-standard force field below this line, like ligands toppar file.
 ```bash
 stream forcefields.str
+```
 
+The following variables will be used in subsequent steps and users usually do NOT need to change them.
+```bash
 set solv cubi
 set psfname @name_@solv
 set boxname box_@name
@@ -57,6 +75,7 @@ set abg 90.
 set ipot 0
 set ionconc 0.15
 ```
+
 ### Build System
 This section initializes the system build stage of the CHARMM workflow.
 Starting from an input PDB structure, it prepares the information required to construct a complete molecular system, including coordinate loading, segment definitions, and topological setup.
